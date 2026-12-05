@@ -14,13 +14,7 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "32kb" }));
 
-const config = {
-    name: process.env.VOLTAGE_NAME || "Voltage",
-    owner: process.env.VOLTAGE_OWNER || "Thereal_VoltageLord",
-    prefix: process.env.VOLTAGE_PREFIX || ".",
-    mode: process.env.VOLTAGE_MODE || "private",
-    version: process.env.VOLTAGE_VERSION || "1.0.0"
-};
+const { config } = require("./config");
 
 function isAuthorized(req) {
     const expected = process.env.VOLTAGE_PAIRING_SECRET;

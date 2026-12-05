@@ -2,6 +2,8 @@
 const path = require("path");
 const fs = require("fs");
 const pino = require("pino");
+const { config } = require("./config");
+const { handleCommand, extractText } = require("./commands");
 
 const {
     default: makeWASocket,
@@ -251,14 +253,42 @@ class VoltageWhatsApp {
 
         for (const message of messages) {
             if (!message?.message) continue;
-            if (message.key?.fromMe) continue;
 
-            console.log(
-                `[Voltage] Incoming message detected from ${message.key?.remoteJid || "unknown"}`
-            );
-
-            // Message routing and commands will be added in Stage 3.
+            try {
+                await this.routeMessage(sock, message, event?.type);
+            } catch (error) {
+                console.error("[Voltage] Message handling failed:", error.message);
+            }
         }
+    }
+
+    async routeMessage(sock, message, type) {
+        if (type && type !== "notify") return;               // ignore history sync
+        const jid = message.key?.remoteJid || "";
+        if (!jid || jid === "status@broadcast" || jid.endsWith("@newsletter") || jid.endsWith("@broadcast")) return;
+
+        const text = extractText(message);
+        if (!text || !text.startsWith(config.prefix)) return;   // cheap exit: only prefixed messages are commands
+
+        const fromMe = Boolean(message.key.fromMe);
+        const isGroup = jid.endsWith("@g.us");
+        const senderJid = message.key.participantAlt || message.key.participant || message.key.remoteJidAlt || jid;
+        const senderNumber = fromMe
+            ? this.connectedNumber
+            : String(senderJid).split("@")[0].split(":")[0].replace(/\D/g, "");
+        const isOwner = fromMe || (config.ownerNumber && senderNumber === config.ownerNumber);
+
+        const reply = await handleCommand({
+            text,
+            sender: fromMe ? "me" : senderNumber || senderJid,
+            senderNumber,
+            isOwner: Boolean(isOwner),
+            isGroup,
+            received: (Number(message.messageTimestamp) || Math.floor(Date.now() / 1000)) * 1000,
+            whatsapp: this
+        });
+
+        if (reply) await sock.sendMessage(jid, { text: reply }, { quoted: message });
     }
 
     scheduleReconnect() {
