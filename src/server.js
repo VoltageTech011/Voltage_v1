@@ -7,6 +7,8 @@ const express = require("express");
 const { router: aiRouter } = require("./ai");
 const supportRouter = require("./support");
 const whatsapp = require("./whatsapp");
+const { hasSession } = require("./auth");
+const { sendDueReminders } = require("./commands");
 
 const app = express();
 
@@ -83,7 +85,10 @@ app.get("/api/whatsapp/status", (req, res) => {
 
     res.json({
         status: true,
-        whatsapp: whatsapp.getStatus()
+        // The number and pairing code are only shown to someone with the key.
+        whatsapp: isAuthorized(req)
+            ? whatsapp.getStatus()
+            : { ...whatsapp.getStatus(), number: null, pairingCode: null, lastError: null }
     });
 });
 
@@ -187,6 +192,18 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     console.log("Pairing gateway: enabled");
     console.log("----------------------------------");
 });
+
+// Reconnect a saved session after a restart or redeploy.
+hasSession()
+    .then(found => found && whatsapp.start())
+    .catch(error => console.error("[Voltage] Could not restore session:", error.message));
+
+setInterval(() => {
+    if (whatsapp.getStatus().connected) {
+        sendDueReminders(whatsapp.sock)
+            .catch(error => console.error("[Voltage] Reminder failed:", error.message));
+    }
+}, 30000).unref();
 
 let shuttingDown = false;
 

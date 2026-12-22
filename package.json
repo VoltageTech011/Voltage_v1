@@ -9,12 +9,14 @@
     "start": "node src/server.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "baileys": "^7.2.2",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
-    "pino": "^9.6.0"
+    "pg": "^8.13.0",
+    "pino": "^9.6.0",
+    "sharp": "^0.34.0"
   }
 }

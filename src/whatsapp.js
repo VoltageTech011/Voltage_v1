@@ -1,15 +1,8 @@
 
-const path = require("path");
-const fs = require("fs");
 const pino = require("pino");
 
-const {
-    default: makeWASocket,
-    useMultiFileAuthState,
-    fetchLatestBaileysVersion,
-    DisconnectReason,
-    Browsers
-} = require("@whiskeysockets/baileys");
+const commands = require("./commands");
+const { useStoreAuthState, clearSession } = require("./auth");
 
 class VoltageWhatsApp {
     constructor() {
@@ -23,8 +16,8 @@ class VoltageWhatsApp {
         this.reconnectAttempts = 0;
         this.starting = false;
         this.pairingRequested = false;
-
-        this.authPath = path.join(process.cwd(), "auth");
+        this.baileys = null;
+        this.qrReady = null;
         this.logger = pino({ level: "silent" });
     }
 
@@ -53,10 +46,15 @@ class VoltageWhatsApp {
         this.state = "connecting";
 
         try {
-            fs.mkdirSync(this.authPath, { recursive: true });
+            this.baileys = await import("baileys");
+            const {
+                default: makeWASocket,
+                fetchLatestBaileysVersion,
+                Browsers
+            } = this.baileys;
 
             const { state, saveCreds } =
-                await useMultiFileAuthState(this.authPath);
+                await useStoreAuthState(this.baileys);
 
             let version;
 
@@ -75,7 +73,6 @@ class VoltageWhatsApp {
                 auth: state,
                 logger: this.logger,
                 browser: Browsers.ubuntu("Chrome"),
-                printQRInTerminal: false,
                 markOnlineOnConnect: false,
                 syncFullHistory: false,
                 shouldSyncHistoryMessage: () => false
@@ -84,7 +81,26 @@ class VoltageWhatsApp {
             this.sock = sock;
             this.pairingRequested = false;
 
-            sock.ev.on("creds.update", saveCreds);
+            sock.ev.on("creds.update", () => {
+                saveCreds().catch(e => console.error("[Voltage] Session save failed:", e.message));
+            });
+
+            sock.ev.on("group-participants.update", (event) => {
+                commands.handleParticipants(sock, event)
+                    .catch(e => console.error("[Voltage] Welcome failed:", e.message));
+            });
+
+            // WhatsApp is ready for a pairing request once it sends a QR.
+            this.qrReady = new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error("WhatsApp did not respond. Try again.")), 30000);
+                sock.ev.on("connection.update", ({ qr }) => {
+                    if (qr) {
+                        clearTimeout(timer);
+                        resolve();
+                    }
+                });
+            });
+            this.qrReady.catch(() => {});
 
             sock.ev.on("connection.update", (update) => {
                 this.handleConnectionUpdate(sock, update);
@@ -97,7 +113,7 @@ class VoltageWhatsApp {
             console.log("[Voltage] WhatsApp socket created.");
             console.log("[Voltage] WhatsApp events registered.");
 
-            if (!state.creds.registered && this.pairingNumber) {
+            if (!state.creds.registered && !state.creds.account && this.pairingNumber) {
                 await this.requestPairingCode();
             }
 
@@ -158,6 +174,7 @@ class VoltageWhatsApp {
         this.state = "pairing";
 
         try {
+            await this.qrReady;
             const code = await this.sock.requestPairingCode(number);
 
             this.pairingCode = String(code).match(/.{1,4}/g)?.join("-")
@@ -224,6 +241,8 @@ class VoltageWhatsApp {
                     "[Voltage] WhatsApp logged out. Pair again to reconnect."
                 );
 
+                clearSession().catch(e => console.error("[Voltage] Session clear failed:", e.message));
+
                 return;
             }
 
@@ -241,23 +260,12 @@ class VoltageWhatsApp {
     async handleMessages(sock, event) {
         if (this.sock !== sock) return;
 
-        const messages = Array.isArray(event?.messages)
-            ? event.messages
-            : [];
-
-        console.log(
-            `[Voltage] messages.upsert received: ${messages.length} message(s), type=${event?.type || "unknown"}`
-        );
-
-        for (const message of messages) {
-            if (!message?.message) continue;
-            if (message.key?.fromMe) continue;
-
-            console.log(
-                `[Voltage] Incoming message detected from ${message.key?.remoteJid || "unknown"}`
-            );
-
-            // Message routing and commands will be added in Stage 3.
+        for (const message of event?.messages || []) {
+            try {
+                await commands.handleMessage(sock, message, this.baileys);
+            } catch (error) {
+                console.error("[Voltage] Message handling failed:", error.message);
+            }
         }
     }
 
