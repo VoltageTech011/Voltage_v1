@@ -149,6 +149,7 @@ async function handleMessage(sock, message, baileys) {
             case "whoami": return reply(bare(owner ? sock.user?.id : sender));
             case "calc": return reply(String(tools.calculate(arg)));
             case "weather": return reply(arg ? await tools.weather(arg) : `Use ${p}weather Lagos`);
+            case "voltage":
             case "ask":
             case "ai":
             case "chat":

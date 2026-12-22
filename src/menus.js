@@ -5,7 +5,7 @@ const CATEGORIES = [
         ["about", "", "About this system"], ["owner", "", "Creator information"],
         ["whoami", "", "User identification"]]],
     ["AI", "Intelligence", [
-        ["ask", "question", "Ask Voltage AI (also .ai .chat .gpt)"],
+        ["voltage", "question", "Ask Voltage AI (also .ask .ai .chat .gpt)"],
         ["claude", "question", "Second AI engine"], ["web", "link", "Summarise a web page"]]],
     ["GROUP", "Group Operations", [
         ["add", "number", "Add a member"], ["kick", "@user", "Remove a member"],

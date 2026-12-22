@@ -21,7 +21,7 @@ function buildPrompt({ question, isOwner, name, past }) {
 
 async function chat({ key, question, isOwner, name, provider = "gemini" }) {
     const past = history.get(key) || [];
-    const prompt = buildPrompt({ question: question.slice(0, 900), isOwner, name, past });
+    const prompt = buildPrompt({ question: question.slice(0, 800), isOwner, name, past });
     const { answer } = await askProvider(provider, prompt);
     history.set(key, [...past, `User: ${question.slice(0, 200)}`, `Voltage: ${answer.slice(0, 200)}`].slice(-6));
     if (history.size > 500) history.delete(history.keys().next().value);
