@@ -1,4 +1,7 @@
+const crypto = require("crypto");
 const store = require("./store");
+const chatbot = require("./chatbot");
+const media = require("./media");
 const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
@@ -21,12 +24,11 @@ async function send(sock, jid, content, options, raw) {
     if (!raw && content.text && !content.text.includes(FOOTER)) {
         content = { ...content, text: `${content.text}\n\n${FOOTER}` };
     }
-    const result = await sock.sendMessage(jid, content, options);
-    if (result?.key?.id) {
-        sent.add(result.key.id);
-        if (sent.size > 500) sent.delete(sent.values().next().value);
-    }
-    return result;
+    // Choose the ID first, so Voltage never answers its own message.
+    const messageId = "3EB0" + crypto.randomBytes(9).toString("hex").toUpperCase();
+    sent.add(messageId);
+    if (sent.size > 500) sent.delete(sent.values().next().value);
+    return sock.sendMessage(jid, content, { ...options, messageId });
 }
 
 function unwrap(content) {
@@ -89,7 +91,17 @@ async function handleMessage(sock, message, baileys) {
         }
     }
 
-    if (!text.startsWith(p)) return;
+    if (!text.startsWith(p)) {
+        const info = content.extendedTextMessage?.contextInfo;
+        const mine = [sock.user?.id, sock.user?.lid, ownerNumber() && ownerNumber() + "@s.whatsapp.net"]
+            .filter(Boolean).map(bare);
+        const tagged = [...(info?.mentionedJid || []), info?.participant].some(id => id && mine.includes(bare(id)));
+        await chatbot.handle({
+            jid, text, owner, tagged, mode: await getMode(), pushName: message.pushName,
+            reply: value => send(sock, jid, { text: value }, { quoted: message })
+        });
+        return;
+    }
     const [rawName, ...rest] = text.slice(p.length).trim().split(/\s+/);
     const name = rawName.toLowerCase();
     const arg = rest.join(" ");
@@ -198,19 +210,33 @@ async function handleMessage(sock, message, baileys) {
                 }));
             }
             case "sticker": {
-                let target = message;
-                if (!content.imageMessage) {
-                    const quoted = unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage);
-                    if (!quoted?.imageMessage) return reply("Send or reply to a photo.");
-                    target = { key: message.key, message: quoted };
-                } else {
-                    target = { key: message.key, message: content };
+                const quoted = unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage);
+                const source = content.imageMessage || content.videoMessage ? content : quoted;
+                const item = source?.imageMessage || source?.videoMessage;
+                if (!item) return reply("Send or reply to a photo or short video.");
+                if (item.viewOnce) return reply("I don't copy view-once media.");
+                if (Number(item.fileLength || 0) > 15 * 1024 * 1024) return reply("That file is too big. Keep it under 15 MB.");
+                const file = await baileys.downloadMediaMessage({ key: message.key, message: source }, "buffer", {});
+                if (source.imageMessage) {
+                    const webp = await require("sharp")(file)
+                        .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                        .webp().toBuffer();
+                    return send(sock, jid, { sticker: webp });
                 }
-                const image = await baileys.downloadMediaMessage(target, "buffer", {});
-                const webp = await require("sharp")(image)
-                    .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-                    .webp().toBuffer();
-                return send(sock, jid, { sticker: webp });
+                const made = await media.videoSticker(file);
+                try {
+                    const sticker = { sticker: made.webp, isAnimated: true };
+                    if (!made.sound) return await send(sock, jid, sticker);
+                    try {
+                        return await send(sock, jid, { ...sticker, sound: { url: made.sound } });
+                    } catch (error) {
+                        console.error("[Voltage] Sticker sound failed:", error.message);
+                        await send(sock, jid, sticker);
+                        return reply("Sent without sound. WhatsApp didn't accept the audio here.");
+                    }
+                } finally {
+                    await made.cleanup();
+                }
             }
             case "remind": {
                 const match = /^(\d{1,4})\s*([mhd])\s+(.+)$/i.exec(arg);
