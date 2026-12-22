@@ -669,6 +669,8 @@
       polling = setInterval(refreshStatus, 2500);
     }
 
+    let statusFailures = 0;
+
     async function refreshStatus() {
       try {
         const response = await fetch("/api/whatsapp/status", {
@@ -681,10 +683,12 @@
           throw new Error(data.error || "Status request failed.");
         }
 
+        statusFailures = 0;
         updateStatus(data);
       } catch (error) {
-        topStatus("Gateway unavailable", false);
-        log(error.message);
+        // One missed check is normal on a phone, e.g. after switching to WhatsApp.
+        statusFailures += 1;
+        if (statusFailures === 4) topStatus("Reconnecting", false);
       }
     }
 

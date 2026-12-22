@@ -5,6 +5,7 @@ const path = require("path");
 const DIR = path.join(process.cwd(), "database");
 let pool = null;
 let ready = null;
+let queue = Promise.resolve();
 
 function init() {
     if (ready) return ready;
@@ -49,7 +50,12 @@ async function set(key, value) {
             [key, value]
         );
     } else {
-        await fs.writeFile(file(key), value);
+        const write = queue.then(async () => {
+            await fs.writeFile(file(key) + ".tmp", value);
+            await fs.rename(file(key) + ".tmp", file(key));
+        });
+        queue = write.catch(() => {});
+        await write;
     }
 }
 
