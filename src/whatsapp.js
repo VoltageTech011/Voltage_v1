@@ -226,7 +226,7 @@ class VoltageWhatsApp {
                 lastDisconnect?.error?.output?.statusCode;
 
             const loggedOut =
-                statusCode === DisconnectReason.loggedOut;
+                statusCode === this.baileys.DisconnectReason.loggedOut;
 
             this.sock = null;
             this.connectedNumber = null;
