@@ -3,13 +3,16 @@ const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
 const { ping } = require("./ping");
+const extras = require("./extras");
 const shop = require("../data/shop.json");
 
-const FOOTER = "Powered by Thereal_VoltageLord";
+const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
 let savedPrefix = null;
 const prefix = async () =>
     savedPrefix ??= (await store.get("prefix")) || process.env.VOLTAGE_PREFIX || ".";
-const isPublic = () => (process.env.VOLTAGE_MODE || "private").toLowerCase() === "public";
+const getMode = async () =>
+    ((await store.get("mode")) || process.env.VOLTAGE_MODE || "private").toLowerCase() === "public" ? "public" : "private";
+const ownerNumber = () => (process.env.VOLTAGE_OWNER_NUMBER || "").replace(/\D/g, "");
 const sent = new Set();
 const usage = new Map();
 const LINK = /(https?:\/\/|chat\.whatsapp\.com\/|wa\.me\/|www\.)\S+/i;
@@ -62,10 +65,13 @@ async function handleMessage(sock, message, baileys) {
     const age = Date.now() / 1000 - Number(message.messageTimestamp || 0);
     if (age > 60) return;
 
-    const owner = Boolean(message.key.fromMe);
+    let owner = Boolean(message.key.fromMe);
     const isGroup = jid.endsWith("@g.us");
     const sender = isGroup ? message.key.participant : jid;
-    const senderIds = [sender, message.key.participantAlt];
+    const senderIds = [sender, isGroup ? message.key.participantAlt : message.key.remoteJidAlt];
+    if (ownerNumber()) {
+        owner ||= senderIds.some(id => bare(id) === ownerNumber() + "@s.whatsapp.net");
+    }
     const text = textOf(content).trim();
     const p = await prefix();
 
@@ -89,9 +95,9 @@ async function handleMessage(sock, message, baileys) {
     const arg = rest.join(" ");
     const reply = value => send(sock, jid, { text: value }, { quoted: message });
 
-    // Private mode: customers may only use the shop commands, in direct chat.
-    const open = [...menus.MENU_COMMANDS, "shop", "order"];
-    if (!owner && !isPublic() && !(open.includes(name) && !isGroup)) return;
+    // Private mode: only the linked number and the owner number are heard.
+    const mode = await getMode();
+    if (!owner && mode === "private") return;
     if (!owner && limited(bare(sender))) return;
 
     const groupCommands = ["add", "tagall", "kick", "promote", "demote", "mute", "unmute", "welcome", "antilink"];
@@ -137,7 +143,25 @@ async function handleMessage(sock, message, baileys) {
         if (menus.MENU_COMMANDS.includes(name)) {
             return reply(menus.render(name.slice(4) || 1, {
                 p, user: message.pushName || "friend", owner: "Thereal_VoltageLord",
+                realName: process.env.VOLTAGE_REAL_NAME || "", mode: mode.toUpperCase(),
                 version: process.env.VOLTAGE_VERSION || "1.0.0", status: "ONLINE"
+            }));
+        }
+
+        if (name === "private" || name === "public") {
+            if (!owner) return reply("Only the owner can change the mode.");
+            await store.set("mode", name);
+            return reply(name === "private"
+                ? "*PRIVATE MODE ON*\nOnly you can use Voltage now."
+                : "*PUBLIC MODE ON*\nAnyone can use Voltage now.");
+        }
+        if (name === "mode") return reply(`Mode: *${mode.toUpperCase()}*`);
+
+        if (extras.NAMES.includes(name)) {
+            const quoted = textOf(unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage)).trim();
+            return reply(await extras.run(name, {
+                arg: text.slice(p.length).trim().slice(rawName.length).trim(), quoted, jid,
+                who: owner ? "owner" : bare(sender), owner, isGroup, p, pushName: message.pushName
             }));
         }
 
@@ -145,7 +169,10 @@ async function handleMessage(sock, message, baileys) {
             case "ping": return ping(sock, value => send(sock, jid, value, value.edit ? undefined : { quoted: message }, true), FOOTER);
             case "status": return reply(`Online for ${Math.floor(process.uptime() / 60)} minutes.`);
             case "about": return reply("Voltage: a WhatsApp AI and automation system built by Thereal_VoltageLord.");
-            case "owner": return reply("*Thereal_VoltageLord* (Voltage Lord)\nProgrammer, builder, musician and founder of Voltage Media.");
+            case "owner": {
+                const real = process.env.VOLTAGE_REAL_NAME;
+                return reply(`*👑 VOLTAGE LORD*\n${real ? `*Name:* ${real}\n` : ""}*Alias:* Thereal_VoltageLord\n_Programmer · Musician · Creator · Builder_\nFounder of Voltage Media.`);
+            }
             case "whoami": return reply(bare(owner ? sock.user?.id : sender));
             case "calc": return reply(String(tools.calculate(arg)));
             case "weather": return reply(arg ? await tools.weather(arg) : `Use ${p}weather Lagos`);
