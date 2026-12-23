@@ -64,4 +64,27 @@ const render = (style, info) => STYLES[style](info);
 const MENU_COMMANDS = ["menu", ...Object.keys(STYLES).map(n => "menu" + n)];
 const usage = CATEGORIES.flatMap(c => c[2]);
 
-module.exports = { render, MENU_COMMANDS, usage };
+// Tappable lists. Each row's id is the command it runs.
+const listMessage = (body, buttonText, title, rows, footer) => ({
+    list: { title: "⚡ VOLTAGE", body, footer, buttonText, sections: [{ title, rows }] }
+});
+
+function buttonMenu(p, user, footer) {
+    const rows = CATEGORIES.map(([key, title, list]) => ({
+        id: `${p}cat ${key.toLowerCase()}`,
+        title: `${ICONS[key]} ${title}`,
+        description: `${list.length} command(s)`
+    }));
+    return listMessage(`Welcome, ${user}. Pick a category.`, "Open menu", "Categories", rows, footer);
+}
+
+function categoryMenu(p, wanted, footer) {
+    const found = CATEGORIES.find(([key]) => key === String(wanted).toUpperCase());
+    if (!found) return null;
+    const [key, title, list] = found;
+    const rows = list.map(([c, a, d]) => ({ id: p + c, title: p + c, description: a ? `${d} (${a})` : d }));
+    rows.push({ id: `${p}menu`, title: "⬅️ Main menu", description: "All categories" });
+    return listMessage(`${ICONS[key]} ${title}: tap a command.`, "Show commands", title, rows, footer);
+}
+
+module.exports = { render, MENU_COMMANDS, usage, buttonMenu, categoryMenu };

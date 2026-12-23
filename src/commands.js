@@ -77,7 +77,9 @@ async function handleMessage(sock, message, baileys) {
     if (ownerNumber()) {
         owner ||= senderIds.some(id => bare(id) === ownerNumber() + "@s.whatsapp.net");
     }
-    const text = textOf(content).trim();
+    // A tapped button or list row arrives as the command it stands for.
+    const tapped = baileys?.getInteractiveResponse?.(message)?.id;
+    const text = String(tapped || textOf(content)).trim();
     const p = await prefix();
 
     let group = null;
@@ -169,6 +171,28 @@ async function handleMessage(sock, message, baileys) {
             const action = name === "kick" ? "remove" : name;
             const [result] = await sock.groupParticipantsUpdate(jid, [target], action);
             return reply(!result || result.status === "200" ? "Done." : "WhatsApp refused that action.");
+        }
+
+        const buttonFooter = "Powered by Thereal_VoltageLord";
+        const sendList = async (content, fallback) => {
+            try {
+                return await send(sock, jid, content, { quoted: message });
+            } catch (error) {
+                console.error("[Voltage] Buttons failed:", error.message);
+                return reply(fallback());
+            }
+        };
+        const textMenu = () => menus.render(1, {
+            p, user: message.pushName || "friend", owner: "Thereal_VoltageLord",
+            realName: process.env.VOLTAGE_REAL_NAME || "", mode: mode.toUpperCase(),
+            version: process.env.VOLTAGE_VERSION || "1.0.0", status: "ONLINE"
+        });
+        if (name === "menu") {
+            return sendList(menus.buttonMenu(p, message.pushName || "friend", buttonFooter), textMenu);
+        }
+        if (name === "cat") {
+            const list = menus.categoryMenu(p, rest[0], buttonFooter);
+            return list ? sendList(list, textMenu) : reply(`Type ${p}menu`);
         }
 
         if (menus.MENU_COMMANDS.includes(name)) {
