@@ -4,6 +4,7 @@ const chatbot = require("./chatbot");
 const media = require("./media");
 const safety = require("./safety");
 const vision = require("./vision");
+const moderation = require("./moderation");
 const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
@@ -88,13 +89,13 @@ async function handleMessage(sock, message, baileys) {
     const botIsAdmin = async () =>
         Boolean(findMember((await loadGroup()).participants, [sock.user?.id, sock.user?.lid])?.admin);
 
-    if (isGroup && !owner && LINK.test(text)) {
-        const settings = await store.getJson(groupKey(jid), {});
-        if (settings.antilink && !(await senderIsAdmin()) && (await botIsAdmin())) {
-            await send(sock, jid, { delete: message.key });
-            return;
-        }
-    }
+    if (isGroup && !owner && await moderation.guard({
+        sock, jid, message, content, text, senderIds, send, loadGroup, findMember, botIsAdmin
+    })) return;
+
+    const people = await moderation.access();
+    const blocked = !owner && moderation.isIn(people.blocked, senderIds);
+    const trusted = !owner && !blocked && moderation.isIn(people.trusted, senderIds);
 
     // Group link guard: warn about risky links, without spending the scan quota.
     if (isGroup && !owner && !text.startsWith(p) && LINK.test(text) && !limited("guard:" + jid)) {
@@ -113,6 +114,7 @@ async function handleMessage(sock, message, baileys) {
     }
 
     if (!text.startsWith(p)) {
+        if (blocked) return;
         const info = content.extendedTextMessage?.contextInfo;
         const mine = [sock.user?.id, sock.user?.lid, ownerNumber() && ownerNumber() + "@s.whatsapp.net"]
             .filter(Boolean).map(bare);
@@ -130,77 +132,16 @@ async function handleMessage(sock, message, baileys) {
 
     // Private mode: only the linked number and the owner number are heard.
     const mode = await getMode();
-    if (!owner && mode === "private") return;
+    if (blocked || (!owner && !trusted && mode === "private")) return;
     if (!owner && limited(bare(sender))) return;
 
-    const groupCommands = ["add", "tagall", "kick", "promote", "demote", "mute", "unmute", "welcome", "antilink", "linkguard"];
-
     try {
-        if (groupCommands.includes(name)) {
-            if (!isGroup) return reply("Use this in a group.");
-            if (!(await senderIsAdmin())) return reply("Only group admins can use this.");
-
-            if (["welcome", "antilink", "linkguard"].includes(name)) {
-                const value = arg.toLowerCase();
-                if (!["on", "off"].includes(value)) return reply(`Use ${p}${name} on or ${p}${name} off`);
-                const settings = await store.getJson(groupKey(jid), {});
-                settings[name] = value === "on";
-                await store.setJson(groupKey(jid), settings);
-                return reply(`${name} is now ${value}.`);
-            }
-            if (name === "tagall") {
-                const members = (await loadGroup()).participants.map(m => m.id);
-                const list = members.map(id => "@" + id.split("@")[0]).join(" ");
-                return send(sock, jid, { text: `${arg || "Attention everyone"}\n\n${list}`, mentions: members });
-            }
-            if (!(await botIsAdmin())) return reply("Make me a group admin first.");
-            if (name === "mute" || name === "unmute") {
-                await sock.groupSettingUpdate(jid, name === "mute" ? "announcement" : "not_announcement");
-                return reply(name === "mute" ? "Only admins can chat now." : "Everyone can chat now.");
-            }
-            if (name === "add") {
-                const number = arg.replace(/\D/g, "");
-                if (!/^\d{8,15}$/.test(number)) return reply(`Use ${p}add 2348012345678`);
-                const [added] = await sock.groupParticipantsUpdate(jid, [number + "@s.whatsapp.net"], "add");
-                return reply(added?.status === "200" ? "Added." : "Couldn't add them. Their privacy settings may block it.");
-            }
-            const info = content.extendedTextMessage?.contextInfo;
-            const target = info?.mentionedJid?.[0] || info?.participant;
-            if (!target) return reply("Tag or reply to the person.");
-            if (findMember([{ id: target }], [sock.user?.id, sock.user?.lid])) return reply("I won't do that to myself.");
-            const action = name === "kick" ? "remove" : name;
-            const [result] = await sock.groupParticipantsUpdate(jid, [target], action);
-            return reply(!result || result.status === "200" ? "Done." : "WhatsApp refused that action.");
-        }
-
-        const buttonFooter = "Powered by Thereal_VoltageLord";
-        const sendList = async (content, fallback) => {
-            try {
-                return await send(sock, jid, content, { quoted: message });
-            } catch (error) {
-                console.error("[Voltage] Buttons failed:", error.message);
-                return reply(fallback());
-            }
-        };
-        const textMenu = () => menus.render(1, {
-            p, user: message.pushName || "friend", owner: "Thereal_VoltageLord",
-            realName: process.env.VOLTAGE_REAL_NAME || "", mode: mode.toUpperCase(),
-            version: process.env.VOLTAGE_VERSION || "1.0.0", status: "ONLINE"
-        });
-        if (name === "menu") {
-            return sendList(menus.buttonMenu(p, message.pushName || "friend", buttonFooter), textMenu);
-        }
-        if (name === "cat") {
-            const list = menus.categoryMenu(p, rest[0], buttonFooter);
-            return list ? sendList(list, textMenu) : reply(`Type ${p}menu`);
-        }
-
-        if (menus.MENU_COMMANDS.includes(name)) {
-            return reply(menus.render(name.slice(4) || 1, {
-                p, user: message.pushName || "friend", owner: "Thereal_VoltageLord",
-                realName: process.env.VOLTAGE_REAL_NAME || "", mode: mode.toUpperCase(),
-                version: process.env.VOLTAGE_VERSION || "1.0.0", status: "ONLINE"
-            }));
+        if (moderation.NAMES.includes(name)) {
+            return await moderation.run(name, {
+                sock, jid, p, isGroup, owner, content, senderIds, reply, send, loadGroup, findMember,
+                senderIsAdmin, botIsAdmin,
+                arg: text.slice(p.length).trim().slice(rawName.length).trim()
+            });
         }
 
         if (name === "private" || name === "public") {
@@ -356,16 +297,7 @@ async function handleMessage(sock, message, baileys) {
     }
 }
 
-async function handleParticipants(sock, event) {
-    if (event.action !== "add") return;
-    const settings = await store.getJson(groupKey(event.id), {});
-    if (!settings.welcome) return;
-    const ids = event.participants.map(x => (typeof x === "string" ? x : x.id));
-    await send(sock, event.id, {
-        text: "Welcome " + ids.map(id => "@" + id.split("@")[0]).join(" "),
-        mentions: ids
-    });
-}
+const handleParticipants = (sock, event) => moderation.participants(sock, event, send);
 
 async function sendDueReminders(sock) {
     const list = await store.getJson("reminders", []);

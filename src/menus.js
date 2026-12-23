@@ -9,24 +9,38 @@ const CATEGORIES = [
         ["voltage", "text", "Ask Voltage"], ["analyze", "", "Read a photo"], ["ocr", "", "Get the text"],
         ["summarize", "", "Shorten a file"], ["transcribe", "", "Voice to text"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"]]],
     ["SAFETY", "Safety", [
-        ["checklink", "link", "Scam check"], ["scan", "", "Virus scan"], ["linkguard", "on/off", "Group link watch"]]],
-    ["GROUP", "Group", [
+        ["checklink", "link", "Scam check"], ["scan", "", "Virus scan"],
+        ["privacy", "", "Your data"], ["permissions", "", "Who can what"]]],
+    ["GROUP", "Group Control", [
         ["add", "number", "Add member"], ["kick", "@user", "Remove member"], ["promote", "@user", "Make admin"],
-        ["demote", "@user", "Remove admin"], ["tagall", "", "Mention all"], ["mute", "", "Admins only"],
-        ["unmute", "", "Open chat"], ["welcome", "on/off", "Greet joiners"], ["antilink", "on/off", "Block links"]]],
+        ["demote", "@user", "Remove admin"], ["tagall", "", "Mention all"], ["groupopen", "", "All can chat"],
+        ["groupclose", "", "Admins only"], ["lock", "", "Lock group info"], ["unlock", "", "Unlock info"]]],
+    ["INFO", "Group Info", [
+        ["groupname", "text", "Rename group"], ["groupdesc", "text", "New description"], ["invite", "", "Invite link"],
+        ["revoke", "", "Reset link"], ["staff", "", "List admins"], ["rules", "", "Show rules"],
+        ["setrules", "text", "Set rules"], ["poll", "a|b", "Create poll"], ["quoted", "", "Message info"]]],
+    ["MODERATE", "Moderation", [
+        ["warn", "@user", "Warn member"], ["warnings", "@user", "Warn history"], ["resetwarn", "@user", "Clear warns"],
+        ["ban", "@user", "Remove for good"], ["unban", "@user", "Lift a ban"], ["audit", "", "Activity log"]]],
+    ["GUARD", "Auto Guard", [
+        ["antilink", "on/off", "Delete links"], ["linkguard", "on/off", "Scam warning"], ["antispam", "on/off", "Stop repeats"],
+        ["antiflood", "on/off", "Stop floods"], ["slowmode", "30", "Cooldown"], ["autoclean", "media", "Auto delete"]]],
+    ["ACCESS", "Access", [
+        ["block", "@user", "Block from bot"], ["unblock", "@user", "Unblock"], ["blacklist", "", "Blocked list"],
+        ["whitelist", "add", "Trusted users"], ["welcome", "on/off", "Greet joiners"],
+        ["autowelcome", "text", "Custom welcome"], ["goodbye", "on/off", "Farewell note"], ["leave", "", "Exit group"]]],
     ["TOOLS", "Utilities", [
         ["setprefix", "!", "Change prefix"], ["calc", "2+2", "Calculator"], ["weather", "city", "Weather"],
-        ["sticker", "", "Photo or video"], ["remind", "10m", "Reminder"]]],
+        ["sticker", "", "Photo or video"], ["remind", "10m", "Reminder"], ["rps", "rock", "Rock paper"]]],
     ["LAB", "Exclusives", [
         ["tldr", "", "Shorten text"], ["judge", "", "Settle a fight"], ["caption", "topic", "TikTok captions"],
         ["pidgin", "text", "To Pidgin"], ["capsule", "3d", "Time capsule"], ["build", "text", "Log your work"],
-        ["streak", "", "Build streak"], ["lineup", "4-3-3", "Formation"], ["vault", "", "Secret notes"]]],
-    ["FUN", "Games", [["rps", "rock", "Rock paper"]]]
+        ["streak", "", "Build streak"], ["lineup", "4-3-3", "Formation"], ["vault", "", "Secret notes"]]]
 ];
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { SAFETY: "🛡️", GENERAL: "⚙️", AI: "🧠", GROUP: "👥", TOOLS: "🛠️", LAB: "🧪", FUN: "🎮" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", ACCESS: "🔐", TOOLS: "🛠️", LAB: "🧪" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {
@@ -54,7 +68,7 @@ const STYLES = {
         "╔═══════════════╗", "   ⚡ *V O L T A G E* ⚡", "╚═══════════════╝", "",
         "◆ *SYSTEM PROFILE*", `  ┊ *User:* ${m.user}`, `  ┊ *Creator:* ${owner(m)}`, `  ┊ *Prefix:* ${m.p}`,
         `  ┊ *Mode:* ${m.mode}`, `  ┊ *Status:* ${m.status} 🟢`, `  ┊ *Version:* ${m.version}`, "",
-        ...map(([key, title, list], i) => [`◆ ${ICONS[key]} *0${i + 1} · ${title.toUpperCase()}*`,
+        ...map(([key, title, list], i) => [`◆ ${ICONS[key]} *${String(i + 1).padStart(2, "0")} · ${title.toUpperCase()}*`,
             ...list.map(([c, a, d]) => `  ┊ \`${m.p}${c}\`${a ? " _" + a + "_" : ""}\n  ┊   ↳ ${d}`), ""].join("\n")),
         "▰▰▰▰▰▰▰▰▰▰ *READY*"
     ].join("\n")
