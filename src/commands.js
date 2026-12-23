@@ -5,6 +5,8 @@ const media = require("./media");
 const safety = require("./safety");
 const vision = require("./vision");
 const moderation = require("./moderation");
+const games = require("./games");
+const contacts = require("./contacts");
 const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
@@ -115,12 +117,20 @@ async function handleMessage(sock, message, baileys) {
 
     if (!text.startsWith(p)) {
         if (blocked) return;
+        if (owner) {
+            const learned = await contacts.learn({
+                text, content, jid, isGroup, loadGroup, findMember, altJid: message.key.remoteJidAlt,
+                selfIds: [sock.user?.id, sock.user?.lid].filter(Boolean).map(bare)
+            });
+            if (learned) return void await send(sock, jid, { text: learned }, { quoted: message });
+        }
         const info = content.extendedTextMessage?.contextInfo;
         const mine = [sock.user?.id, sock.user?.lid, ownerNumber() && ownerNumber() + "@s.whatsapp.net"]
             .filter(Boolean).map(bare);
         const tagged = [...(info?.mentionedJid || []), info?.participant].some(id => id && mine.includes(bare(id)));
         await chatbot.handle({
-            jid, text, owner, tagged, mode: await getMode(), pushName: message.pushName,
+            jid, text, owner, tagged, isGroup, fromMe: Boolean(message.key.fromMe), mode: await getMode(), pushName: message.pushName,
+            contact: owner ? null : await contacts.find(senderIds),
             reply: value => send(sock, jid, { text: value }, { quoted: message })
         });
         return;
@@ -136,6 +146,38 @@ async function handleMessage(sock, message, baileys) {
     if (!owner && limited(bare(sender))) return;
 
     try {
+        if (name === "contacts" || name === "forget") {
+            if (!owner) return reply("Only the owner can see contacts.");
+            if (isGroup) return reply("Ask me in a direct chat.");
+            if (name === "forget") {
+                const who = arg.trim();
+                return reply(who && await contacts.forget(who) ? `Forgot ${who}.` : `Use ${p}forget Daniel`);
+            }
+            const list = await contacts.all();
+            return reply(list.map(x => `• *${x.name}* (${x.relation}) ${contacts.numberOf(x)}`).join("\n") ||
+                "Nobody saved yet. Introduce someone: _this is my cousin Daniel_");
+        }
+
+        if (games.NAMES.includes(name)) {
+            const info = content.extendedTextMessage?.contextInfo;
+            const target = info?.mentionedJid?.[0] || info?.participant;
+            const self = [sock.user?.id, sock.user?.lid].filter(Boolean).map(bare);
+            const result = await games.run(name, {
+                jid, p, target, pushName: message.pushName,
+                who: owner ? "owner" : bare(sender),
+                targetWho: target && (self.includes(bare(target)) ? "owner" : bare(target)),
+                arg: text.slice(p.length).trim().slice(rawName.length).trim()
+            });
+            if (typeof result === "string") return reply(result);
+            const { fallback, ...content_ } = result;
+            try {
+                return await send(sock, jid, content_, { quoted: message });
+            } catch (error) {
+                if (!fallback) throw error;
+                return reply(fallback);
+            }
+        }
+
         if (moderation.NAMES.includes(name)) {
             return await moderation.run(name, {
                 sock, jid, p, isGroup, owner, content, senderIds, reply, send, loadGroup, findMember,
@@ -143,6 +185,30 @@ async function handleMessage(sock, message, baileys) {
                 arg: text.slice(p.length).trim().slice(rawName.length).trim()
             });
         }
+
+        const footer = "Powered by Thereal_VoltageLord";
+        const user = message.pushName || "friend";
+        const textMenu = style => menus.render(style, {
+            p, user, owner: "Thereal_VoltageLord",
+            realName: process.env.VOLTAGE_REAL_NAME || "", mode: mode.toUpperCase(),
+            version: process.env.VOLTAGE_VERSION || "1.0.0", status: "ONLINE"
+        });
+        const sendList = async list => {
+            try {
+                return await send(sock, jid, list, { quoted: message });
+            } catch (error) {
+                console.error("[Voltage] Buttons failed:", error.message);
+                return reply(textMenu(1));
+            }
+        };
+        if (name === "menu" || name === "help") return sendList(menus.buttonMenu(p, user, footer));
+        if (name === "cat") {
+            const which = String(rest[0] || "").toLowerCase();
+            if (which === "more") return sendList(menus.buttonMenu(p, user, footer, true));
+            const list = menus.categoryMenu(p, which, footer);
+            return list ? sendList(list) : reply(`Type ${p}menu`);
+        }
+        if (menus.MENU_COMMANDS.includes(name)) return reply(textMenu(name.slice(4) || 1));
 
         if (name === "private" || name === "public") {
             if (!owner) return reply("Only the owner can change the mode.");
@@ -224,6 +290,7 @@ async function handleMessage(sock, message, baileys) {
                 return reply(await chat({
                     key: jid + ":" + (owner ? "owner" : bare(sender)),
                     question: arg, isOwner: owner, name: message.pushName,
+                    about: owner ? await contacts.mentionedIn(arg) : "",
                     provider: name === "claude" ? "claude" : "gemini"
                 }));
             }

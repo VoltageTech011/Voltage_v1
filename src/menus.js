@@ -25,22 +25,35 @@ const CATEGORIES = [
     ["GUARD", "Auto Guard", [
         ["antilink", "on/off", "Delete links"], ["linkguard", "on/off", "Scam warning"], ["antispam", "on/off", "Stop repeats"],
         ["antiflood", "on/off", "Stop floods"], ["slowmode", "30", "Cooldown"], ["autoclean", "media", "Auto delete"]]],
-    ["ACCESS", "Access", [
-        ["block", "@user", "Block from bot"], ["unblock", "@user", "Unblock"], ["blacklist", "", "Blocked list"],
-        ["whitelist", "add", "Trusted users"], ["welcome", "on/off", "Greet joiners"],
-        ["autowelcome", "text", "Custom welcome"], ["goodbye", "on/off", "Farewell note"], ["leave", "", "Exit group"]]],
+    ["PEOPLE", "People", [
+        ["contacts", "", "People I know"], ["forget", "name", "Remove a person"], ["block", "@user", "Block from bot"],
+        ["unblock", "@user", "Unblock"], ["blacklist", "", "Blocked list"], ["whitelist", "add", "Trusted users"]]],
+    ["WELCOME", "Welcome", [
+        ["welcome", "on/off", "Greet joiners"], ["autowelcome", "text", "Custom welcome"],
+        ["goodbye", "on/off", "Farewell note"], ["leave", "", "Exit group"]]],
     ["TOOLS", "Utilities", [
         ["setprefix", "!", "Change prefix"], ["calc", "2+2", "Calculator"], ["weather", "city", "Weather"],
-        ["sticker", "", "Photo or video"], ["remind", "10m", "Reminder"], ["rps", "rock", "Rock paper"]]],
+        ["sticker", "", "Photo or video"], ["remind", "10m", "Reminder"]]],
     ["LAB", "Exclusives", [
         ["tldr", "", "Shorten text"], ["judge", "", "Settle a fight"], ["caption", "topic", "TikTok captions"],
         ["pidgin", "text", "To Pidgin"], ["capsule", "3d", "Time capsule"], ["build", "text", "Log your work"],
-        ["streak", "", "Build streak"], ["lineup", "4-3-3", "Formation"], ["vault", "", "Secret notes"]]]
+        ["streak", "", "Build streak"], ["lineup", "4-3-3", "Formation"], ["vault", "", "Secret notes"]]],
+    ["GAMES", "Games", [
+        ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
+        ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
+        ["rps", "rock", "Rock paper"], ["coinflip", "", "Heads or tails"], ["dice", "", "Roll a die"]]],
+    ["FUN", "Fun", [
+        ["joke", "", "Random joke"], ["fact", "", "Random fact"], ["quote", "", "Motivation"],
+        ["dare", "", "Get a dare"], ["wyr", "", "Would you rather"], ["ship", "a+b", "Love meter"],
+        ["rate", "thing", "Rate it"], ["roast", "@user", "Friendly roast"], ["compliment", "@user", "Say nice"]]],
+    ["COINS", "Coins", [
+        ["daily", "", "Free coins"], ["balance", "", "Your coins"], ["profile", "", "Your rank"],
+        ["gift", "50", "Send coins"], ["leaderboard", "", "Top players"]]]
 ];
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", ACCESS: "🔐", TOOLS: "🛠️", LAB: "🧪" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {
@@ -83,13 +96,17 @@ const listMessage = (body, buttonText, title, rows, footer) => ({
     list: { title: "⚡ VOLTAGE", body, footer, buttonText, sections: [{ title, rows }] }
 });
 
-function buttonMenu(p, user, footer) {
+function buttonMenu(p, user, footer, more) {
     const rows = CATEGORIES.map(([key, title, list]) => ({
         id: `${p}cat ${key.toLowerCase()}`,
         title: `${ICONS[key]} ${title}`,
         description: `${list.length} command(s)`
     }));
-    return listMessage(`Welcome, ${user}. Pick a category.`, "Open menu", "Categories", rows, footer);
+    const page = more ? rows.slice(9) : rows.slice(0, 9);
+    page.push(more
+        ? { id: `${p}menu`, title: "⬅️ Back", description: "First page" }
+        : { id: `${p}cat more`, title: "➡️ More", description: "Games, coins and more" });
+    return listMessage(`Welcome, ${user}. Pick a category.`, "Open menu", "Categories", page, footer);
 }
 
 function categoryMenu(p, wanted, footer) {
