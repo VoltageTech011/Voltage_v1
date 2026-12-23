@@ -21,14 +21,12 @@ const CATEGORIES = [
         ["tldr", "", "Shorten text"], ["judge", "", "Settle a fight"], ["caption", "topic", "TikTok captions"],
         ["pidgin", "text", "To Pidgin"], ["capsule", "3d", "Time capsule"], ["build", "text", "Log your work"],
         ["streak", "", "Build streak"], ["lineup", "4-3-3", "Formation"], ["vault", "", "Secret notes"]]],
-    ["BUSINESS", "Business", [
-        ["shop", "", "Packages"], ["order", "1", "Place order"], ["orders", "", "See orders"]]],
     ["FUN", "Games", [["rps", "rock", "Rock paper"]]]
 ];
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { SAFETY: "🛡️", GENERAL: "⚙️", AI: "🧠", GROUP: "👥", TOOLS: "🛠️", LAB: "🧪", BUSINESS: "💼", FUN: "🎮" };
+const ICONS = { SAFETY: "🛡️", GENERAL: "⚙️", AI: "🧠", GROUP: "👥", TOOLS: "🛠️", LAB: "🧪", FUN: "🎮" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

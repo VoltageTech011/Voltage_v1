@@ -1,8 +1,0 @@
-{
-  "business": "Voltage Media",
-  "tagline": "Promote • Reach • Grow",
-  "packages": [
-    { "id": "1", "name": "WhatsApp promo", "price": "Set your price" },
-    { "id": "2", "name": "TikTok promo", "price": "Set your price" }
-  ]
-}

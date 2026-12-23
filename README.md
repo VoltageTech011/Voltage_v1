@@ -10,6 +10,6 @@ A multi device WhatsApp bot. Send `.menu` for commands.
    monitor at `/api/health` every 10 minutes.
 5. Open the site and pair with your number and secret.
 
-`.private` (only the linked and owner numbers) and `.public` (anyone) switch modes. Edit prices in `data/shop.json`.
+`.private` (only the linked and owner numbers) and `.public` (anyone) switch modes.
 
 `.ai`, `.claude` and `.web` send text to a third-party gateway. Don't send private data.

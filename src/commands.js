@@ -9,7 +9,6 @@ const { chat } = require("./brain");
 const menus = require("./menus");
 const { ping } = require("./ping");
 const extras = require("./extras");
-const shop = require("../data/shop.json");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
 let savedPrefix = null;
@@ -324,28 +323,6 @@ async function handleMessage(sock, message, baileys) {
                 const bot = Math.floor(Math.random() * 3);
                 const outcome = ["Draw.", "You win!", "I win."][(mine - bot + 3) % 3];
                 return reply(`You: ${moves[mine]}\nVoltage: ${moves[bot]}\n${outcome}`);
-            }
-            case "shop": {
-                const items = shop.packages.map(x => `${x.id}. ${x.name} - ${x.price}`).join("\n");
-                return reply(`*${shop.business}*\n${shop.tagline}\n\n${items}\n\nOrder with ${p}order number`);
-            }
-            case "order": {
-                const item = shop.packages.find(x => x.id === rest[0]);
-                if (!item) return reply(`Type ${p}shop, then ${p}order number`);
-                const orders = await store.getJson("orders", []);
-                orders.push({ from: bare(message.key.participantAlt || sender), name: message.pushName || "", item: item.name, at: new Date().toISOString() });
-                await store.setJson("orders", orders.slice(-500));
-                await reply(`Order received: ${item.name}. We'll message you shortly.`);
-                if (!owner) {
-                    await send(sock, bare(sock.user.id), { text: `New order: ${item.name} from ${message.pushName || bare(sender)}` });
-                }
-                return;
-            }
-            case "orders": {
-                if (!owner) return;
-                if (isGroup) return reply("Ask me in a direct chat.");
-                const orders = await store.getJson("orders", []);
-                return reply(orders.slice(-10).map(o => `${o.item} - ${o.name || o.from} (${o.at.slice(0, 10)})`).join("\n") || "No orders yet.");
             }
             default: return;
         }
