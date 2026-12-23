@@ -1,6 +1,6 @@
 // "Voltage ..." without a prefix, and "Voltage reply for me" auto-chat.
 const store = require("./store");
-const { chat } = require("./brain");
+const { chat, AI_COMMANDS } = require("./brain");
 const contacts = require("./contacts");
 
 const WORD = /\bvoltage\b/i;
@@ -9,6 +9,7 @@ const ON = /^voltage[\s,:]+reply for me\b/i;
 const OFF = /^voltage[\s,:]+(stop|off|stop replying)[.!]*$/i;
 
 const transcripts = new Map();
+const AI_MAY_RUN = new Set(AI_COMMANDS);
 const usage = new Map();
 let enabled = null;
 
@@ -31,7 +32,7 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, pushName, contact, reply }) {
+async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, pushName, contact, reply, run }) {
     if (!text) return false;
     const set = await chats();
 
@@ -61,8 +62,15 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, pushNam
             key: jid, question: `${name}: ${text}`, isOwner: owner, name: contact?.name || pushName,
             about: owner ? await contacts.mentionedIn(text)
                 : contact ? `This person is ${contact.name}, Voltage Lord's ${contact.relation}. Greet them like you know that.` : "",
-            chatMode: true, transcript: past
+            chatMode: true, transcript: past, commands: Boolean(run)
         });
+        const pick = /^\s*`?RUN:\s*\.?(\w+)([^\n`]*)/i.exec(answer);
+        if (pick) {
+            const command = pick[1].toLowerCase();
+            if (run && AI_MAY_RUN.has(command)) await run(`${command} ${pick[2].trim()}`.trim());
+            else await reply("Say the command itself for that one. Check _.menu_");
+            return true;
+        }
         remember(jid, `Voltage: ${answer}`);
         await reply(answer);
     } catch (error) {
@@ -72,4 +80,6 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, pushNam
     return true;
 }
 
-module.exports = { handle };
+const isOn = async jid => (await chats()).has(jid);
+
+module.exports = { handle, isOn };

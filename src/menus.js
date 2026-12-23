@@ -3,7 +3,7 @@
 const CATEGORIES = [
     ["GENERAL", "System", [
         ["ping", "", "Speed test"], ["status", "", "Uptime"], ["mode", "", "Current mode"],
-        ["private", "", "Owner only"], ["public", "", "Open to all"], ["about", "", "About Voltage"],
+        ["afk", "reason", "Away mode"], ["private", "", "Owner only"], ["public", "", "Open to all"], ["about", "", "About Voltage"],
         ["owner", "", "The creator"], ["whoami", "", "Your ID"]]],
     ["AI", "Intelligence", [
         ["voltage", "text", "Ask Voltage"], ["analyze", "", "Read a photo"], ["ocr", "", "Get the text"],

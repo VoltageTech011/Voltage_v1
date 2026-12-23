@@ -7,6 +7,8 @@ const vision = require("./vision");
 const moderation = require("./moderation");
 const games = require("./games");
 const contacts = require("./contacts");
+const afk = require("./afk");
+const natural = require("./natural");
 const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
@@ -65,13 +67,14 @@ function limited(who) {
 
 const groupKey = jid => "group:" + jid;
 
-async function handleMessage(sock, message, baileys) {
+// `forced` is a command line the AI picked for a message that asked for it in plain words.
+async function handleMessage(sock, message, baileys, forced) {
     const jid = message.key?.remoteJid;
     const content = unwrap(message.message);
     if (!jid || !content || jid === "status@broadcast" || jid.endsWith("@newsletter")) return;
-    if (sent.has(message.key.id)) return;
+    if (!forced && sent.has(message.key.id)) return;
     const age = Date.now() / 1000 - Number(message.messageTimestamp || 0);
-    if (age > 60) return;
+    if (!forced && age > 60) return;
 
     let owner = Boolean(message.key.fromMe);
     const isGroup = jid.endsWith("@g.us");
@@ -82,7 +85,7 @@ async function handleMessage(sock, message, baileys) {
     }
     // A tapped button or list row arrives as the command it stands for.
     const tapped = baileys?.getInteractiveResponse?.(message)?.id;
-    const text = String(tapped || textOf(content)).trim();
+    let text = String(forced || tapped || textOf(content)).trim();
     const p = await prefix();
 
     let group = null;
@@ -91,13 +94,40 @@ async function handleMessage(sock, message, baileys) {
     const botIsAdmin = async () =>
         Boolean(findMember((await loadGroup()).participants, [sock.user?.id, sock.user?.lid])?.admin);
 
-    if (isGroup && !owner && await moderation.guard({
+    if (!forced && isGroup && !owner && await moderation.guard({
         sock, jid, message, content, text, senderIds, send, loadGroup, findMember, botIsAdmin
     })) return;
 
     const people = await moderation.access();
     const blocked = !owner && moderation.isIn(people.blocked, senderIds);
     const trusted = !owner && !blocked && moderation.isIn(people.trusted, senderIds);
+
+    const mine = [sock.user?.id, sock.user?.lid, ownerNumber() && ownerNumber() + "@s.whatsapp.net"]
+        .filter(Boolean).map(bare);
+    const context = content.extendedTextMessage?.contextInfo;
+    const tagged = [...(context?.mentionedJid || []), context?.participant].some(id => id && mine.includes(bare(id)));
+
+    const real = ["conversation", "extendedTextMessage", "imageMessage", "videoMessage", "audioMessage", "stickerMessage", "documentMessage"]
+        .some(type => content[type]);
+    if (!forced && real && await afk.get()) {
+        if (message.key.fromMe) {
+            // Typing anything yourself ends AFK. The summary goes to your own chat only.
+            if (!/^.afk\b/i.test(text) && !/^afk\b/.test(natural.toCommand(text) || "")) {
+                const summary = await afk.stop();
+                const self = bare(sock.user?.id);
+                if (summary) await send(sock, self, { text: summary });
+                if (text.toLowerCase() === p + "back" || natural.toCommand(text) === "back") return;
+            }
+        } else if (!owner && !blocked && (!isGroup || tagged) && !(await chatbot.isOn(jid))) {
+            const notice = await afk.ping(jid, message.pushName);
+            if (notice) await send(sock, jid, { text: notice }, { quoted: message });
+        }
+    }
+
+    // "Voltage ping" runs .ping, with the same permission checks as typing it.
+    const allowed = owner || trusted || (await getMode()) === "public";
+    const spoken = !blocked && allowed && !text.startsWith(p) && natural.toCommand(text);
+    if (spoken) text = p + spoken;
 
     // Group link guard: warn about risky links, without spending the scan quota.
     if (isGroup && !owner && !text.startsWith(p) && LINK.test(text) && !limited("guard:" + jid)) {
@@ -124,14 +154,11 @@ async function handleMessage(sock, message, baileys) {
             });
             if (learned) return void await send(sock, jid, { text: learned }, { quoted: message });
         }
-        const info = content.extendedTextMessage?.contextInfo;
-        const mine = [sock.user?.id, sock.user?.lid, ownerNumber() && ownerNumber() + "@s.whatsapp.net"]
-            .filter(Boolean).map(bare);
-        const tagged = [...(info?.mentionedJid || []), info?.participant].some(id => id && mine.includes(bare(id)));
         await chatbot.handle({
             jid, text, owner, tagged, isGroup, fromMe: Boolean(message.key.fromMe), mode: await getMode(), pushName: message.pushName,
             contact: owner ? null : await contacts.find(senderIds),
-            reply: value => send(sock, jid, { text: value }, { quoted: message })
+            reply: value => send(sock, jid, { text: value }, { quoted: message }),
+            run: forced || !allowed ? null : line => handleMessage(sock, message, baileys, p + line)
         });
         return;
     }
@@ -143,9 +170,16 @@ async function handleMessage(sock, message, baileys) {
     // Private mode: only the linked number and the owner number are heard.
     const mode = await getMode();
     if (blocked || (!owner && !trusted && mode === "private")) return;
-    if (!owner && limited(bare(sender))) return;
+    if (!forced && !owner && limited(bare(sender))) return;
 
     try {
+        if (name === "afk" || name === "back") {
+            if (!owner) return reply("Only the owner can use AFK.");
+            if (name === "back") return reply("You're not AFK.");
+            await afk.start(text.slice(p.length).trim().slice(rawName.length).trim());
+            return reply("💤 *AFK on.* I'll tell people you're away. Send any message to come back.");
+        }
+
         if (name === "contacts" || name === "forget") {
             if (!owner) return reply("Only the owner can see contacts.");
             if (isGroup) return reply("Ask me in a direct chat.");

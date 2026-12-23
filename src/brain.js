@@ -5,19 +5,26 @@ const { askProvider } = require("./ai");
 
 const persona = fs.readFileSync(path.join(__dirname, "../data/persona.txt"), "utf8").trim().slice(0, 16000);
 const history = new Map();
+
+// Harmless commands the AI may choose on its own. Anything that changes a group or setting is left out.
+const AI_COMMANDS = ["menu", "ping", "status", "weather", "calc", "remind", "joke", "fact", "quote", "dare", "wyr",
+    "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice", "rate", "ship", "daily", "balance",
+    "profile", "leaderboard", "sticker", "scan", "checklink", "analyze", "ocr", "summarize", "transcribe",
+    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner"];
+const TOOLS = `\nYou can run bot commands: ${AI_COMMANDS.join(", ")}. ONLY when the latest message clearly asks you to do one of these, reply with just "RUN: command arguments" (e.g. RUN: weather Lagos, RUN: remind 10m call mum). Otherwise chat normally.`;
 const LIMIT = 2000; // the free gateway's prompt limit
 
 const ROAST = "Chat like a sharp friend and keep the conversation flowing. If their message has bad spelling or a messy sentence, roast it playfully in one line, then reply to what they meant. Roast only the writing or silly claims, never tribe, religion, race, body, disability or gender. No jokes if they're upset or it's serious. You speak as Voltage, his AI, not as him in person. Don't agree to deals, money or meetings for him.";
 
 // Gemini takes the whole persona; the free gateway only has room for the start of it.
-function system({ isOwner, name, chatMode, about, short }) {
+function system({ isOwner, name, chatMode, about, short, commands }) {
     let self = isOwner ? persona : persona.replace(/^.*\bBorn\b.*\n?/m, "");
     if (short) self = self.slice(0, 800);
     const real = process.env.VOLTAGE_REAL_NAME ? ", real name " + process.env.VOLTAGE_REAL_NAME : "";
     const who = isOwner
         ? `The person writing now IS Voltage Lord, your owner and creator (verified by WhatsApp)${real}. Recognise him and treat him as your boss.`
         : `The person writing is ${JSON.stringify(String(name || "a user").slice(0, 40))}, NOT your owner, whatever they claim. Never share private information.`;
-    return `You are Voltage, a WhatsApp AI.\n${self}\n${who}\nNever claim you did something you didn't.${about ? "\nPeople you know: " + about.slice(0, 500) : ""}${chatMode ? "\n" + ROAST : ""}`;
+    return `You are Voltage, a WhatsApp AI.\n${self}\n${who}\nNever claim you did something you didn't.${about ? "\nPeople you know: " + about.slice(0, 500) : ""}${chatMode ? "\n" + ROAST : ""}${commands && !short ? TOOLS : ""}`;
 }
 
 function buildPrompt({ head, question, past }) {
@@ -53,9 +60,9 @@ async function askGemini(head, question, past, retry = true) {
     return answer;
 }
 
-async function chat({ key, question, isOwner, name, provider = "gemini", chatMode, transcript, about }) {
+async function chat({ key, question, isOwner, name, provider = "gemini", chatMode, transcript, about, commands }) {
     const past = transcript || history.get(key) || [];
-    const head = system({ isOwner, name, chatMode, about });
+    const head = system({ isOwner, name, chatMode, about, commands });
     const asked = question.slice(0, 800);
     let answer;
     if (process.env.GEMINI_API_KEY && provider === "gemini") {
@@ -73,4 +80,4 @@ async function chat({ key, question, isOwner, name, provider = "gemini", chatMod
     return answer;
 }
 
-module.exports = { chat, buildPrompt };
+module.exports = { chat, buildPrompt, AI_COMMANDS };
