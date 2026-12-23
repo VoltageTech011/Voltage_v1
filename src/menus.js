@@ -6,7 +6,10 @@ const CATEGORIES = [
         ["private", "", "Owner only"], ["public", "", "Open to all"], ["about", "", "About Voltage"],
         ["owner", "", "The creator"], ["whoami", "", "Your ID"]]],
     ["AI", "Intelligence", [
-        ["voltage", "text", "Ask Voltage"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"]]],
+        ["voltage", "text", "Ask Voltage"], ["analyze", "", "Read a photo"], ["ocr", "", "Get the text"],
+        ["summarize", "", "Shorten a file"], ["transcribe", "", "Voice to text"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"]]],
+    ["SAFETY", "Safety", [
+        ["checklink", "link", "Scam check"], ["scan", "", "Virus scan"], ["linkguard", "on/off", "Group link watch"]]],
     ["GROUP", "Group", [
         ["add", "number", "Add member"], ["kick", "@user", "Remove member"], ["promote", "@user", "Make admin"],
         ["demote", "@user", "Remove admin"], ["tagall", "", "Mention all"], ["mute", "", "Admins only"],
@@ -25,7 +28,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", GROUP: "👥", TOOLS: "🛠️", LAB: "🧪", BUSINESS: "💼", FUN: "🎮" };
+const ICONS = { SAFETY: "🛡️", GENERAL: "⚙️", AI: "🧠", GROUP: "👥", TOOLS: "🛠️", LAB: "🧪", BUSINESS: "💼", FUN: "🎮" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

@@ -2,6 +2,8 @@ const crypto = require("crypto");
 const store = require("./store");
 const chatbot = require("./chatbot");
 const media = require("./media");
+const safety = require("./safety");
+const vision = require("./vision");
 const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
@@ -32,12 +34,14 @@ async function send(sock, jid, content, options, raw) {
 }
 
 function unwrap(content) {
-    return content?.ephemeralMessage?.message || content?.viewOnceMessage?.message || content;
+    const inner = content?.ephemeralMessage?.message || content?.viewOnceMessage?.message || content;
+    return inner?.documentWithCaptionMessage?.message || inner;
 }
 
 function textOf(content) {
     return content?.conversation || content?.extendedTextMessage?.text ||
-        content?.imageMessage?.caption || content?.videoMessage?.caption || "";
+        content?.imageMessage?.caption || content?.videoMessage?.caption ||
+        content?.documentMessage?.caption || "";
 }
 
 // Strip the device part, e.g. 234800:12@s.whatsapp.net -> 234800@s.whatsapp.net
@@ -91,6 +95,22 @@ async function handleMessage(sock, message, baileys) {
         }
     }
 
+    // Group link guard: warn about risky links, without spending the scan quota.
+    if (isGroup && !owner && !text.startsWith(p) && LINK.test(text) && !limited("guard:" + jid)) {
+        if ((await store.getJson(groupKey(jid), {})).linkguard) {
+            try {
+                const risk = await safety.analyseLink(text.match(LINK)[0].match(/\S+/)[0], true);
+                if (risk.level === "HIGH") {
+                    await send(sock, jid, {
+                        text: `⚠️ *Careful, that link looks risky.*\n${risk.signs.map(s => "• " + s.text).join("\n")}`
+                    }, { quoted: message });
+                }
+            } catch (error) {
+                console.error("[Voltage Guard]", error.message);
+            }
+        }
+    }
+
     if (!text.startsWith(p)) {
         const info = content.extendedTextMessage?.contextInfo;
         const mine = [sock.user?.id, sock.user?.lid, ownerNumber() && ownerNumber() + "@s.whatsapp.net"]
@@ -112,14 +132,14 @@ async function handleMessage(sock, message, baileys) {
     if (!owner && mode === "private") return;
     if (!owner && limited(bare(sender))) return;
 
-    const groupCommands = ["add", "tagall", "kick", "promote", "demote", "mute", "unmute", "welcome", "antilink"];
+    const groupCommands = ["add", "tagall", "kick", "promote", "demote", "mute", "unmute", "welcome", "antilink", "linkguard"];
 
     try {
         if (groupCommands.includes(name)) {
             if (!isGroup) return reply("Use this in a group.");
             if (!(await senderIsAdmin())) return reply("Only group admins can use this.");
 
-            if (name === "welcome" || name === "antilink") {
+            if (["welcome", "antilink", "linkguard"].includes(name)) {
                 const value = arg.toLowerCase();
                 if (!["on", "off"].includes(value)) return reply(`Use ${p}${name} on or ${p}${name} off`);
                 const settings = await store.getJson(groupKey(jid), {});
@@ -175,6 +195,48 @@ async function handleMessage(sock, message, baileys) {
                 arg: text.slice(p.length).trim().slice(rawName.length).trim(), quoted, jid,
                 who: owner ? "owner" : bare(sender), owner, isGroup, p, pushName: message.pushName
             }));
+        }
+
+        const quotedContent = () => unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage);
+        const typed = () => text.slice(p.length).trim().slice(rawName.length).trim();
+        // The attached or replied-to file, downloaded.
+        const attachment = async () => {
+            const has = c => c && (c.imageMessage || c.documentMessage || c.audioMessage || c.videoMessage);
+            const source = has(content) ? content : quotedContent();
+            if (!has(source)) return null;
+            const item = source.imageMessage || source.documentMessage || source.audioMessage || source.videoMessage;
+            if (item.viewOnce) throw new Error("I don't copy view-once media.");
+            if (Number(item.fileLength || 0) > 15 * 1024 * 1024) throw new Error("Keep files under 15 MB.");
+            const file = await baileys.downloadMediaMessage({ key: message.key, message: source }, "buffer", {});
+            const type = String(item.mimetype || "").split(";")[0];
+            return { file, type, source, name: item.fileName || "file-from-whatsapp" };
+        };
+
+        if (name === "checklink") {
+            const found = `${typed()} ${textOf(quotedContent())}`.match(/(https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?)/i);
+            if (!found) return reply(`Use ${p}checklink example.com, or reply to a message with a link`);
+            return reply(await safety.checkLink(found[0]));
+        }
+        if (name === "scan") {
+            const got = await attachment();
+            if (!got) return reply("Reply to a file with .scan");
+            const upload = typed().toLowerCase() === "upload";
+            return reply(await safety.scanFile(got.file, got.name, upload));
+        }
+        if (Object.prototype.hasOwnProperty.call(vision.TASKS, name)) {
+            const got = await attachment();
+            if (!got) {
+                const plain = textOf(quotedContent());
+                if (name === "summarize" && plain) {
+                    return reply(await vision.read(name, Buffer.from(plain), "text/plain"));
+                }
+                return reply(`Reply to ${{ audio: "a voice note", document: "a PDF or text file", image: "a photo" }[vision.TASKS[name][0]]} with ${p}${name}`);
+            }
+            const allowed = {
+                image: /^(image\/|application\/pdf)/, document: /^(application\/pdf|text\/)/, audio: /^(audio|video)\//
+            }[vision.TASKS[name][0]];
+            if (!allowed.test(got.type)) return reply("I can't read that file type with this command.");
+            return reply(await vision.read(name, got.file, got.type, typed()));
         }
 
         switch (name) {
