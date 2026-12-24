@@ -2,21 +2,31 @@
 const menus = require("./menus");
 const moderation = require("./moderation");
 const games = require("./games");
+const { parseWhen } = require("./when");
+// Listed here so this file doesn't pull in the AI modules.
+const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
+    "unwatch", "watching", "autotyping", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...moderation.NAMES, ...games.NAMES,
-    "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps"]);
+    "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
 
 // Safe to run from a bare "voltage <word>".
 const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about", "owner", "whoami", "mode",
     "privacy", "permissions", "afk", "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice",
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",
-    "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock"]);
+    "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock",
+    "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw"]);
 
 const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", uptime: "status", coins: "balance" };
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^(?:list|show|send|give)(?: me)?(?: all)?(?: of)?(?: the| your)? (?:cmds?|commands?)(?: list)?$|^(?:all )?(?:cmds|commands)$/, () => "menu"],
+    [/^what (?:did|have) i miss(?:ed)?(?: here)?$|^catch me up$/, () => "catchup"],
+    [/^(?:show )?(?:group|gc) stats$/, () => "gcstats"],
+    [/^translate (?:this |it |that )?(?:to|into) ([a-z-]{2,20})$/, m => "translate " + m[1]],
+    [/^translate (.+) (?:to|into) ([a-z-]{2,20})$/, m => `translate ${m[2]} ${m[1]}`],
     [/^(?:(?:what(?:'?s| is)|check|test|show) )?(?:the |your |my )?(?:bot'?s? )?(?:ping|speed|latency)(?: speed)?$/, () => "ping"],
     [/^(?:how long (?:have you|you) been (?:up|online|on)|are you (?:online|alive|on|there)|you (?:dey|there|alive|online))$/, () => "status"],
     [/^(?:show |open |send |bring )?(?:me )?(?:the |your )?(?:menu|commands?|command list)$|^what can you do$/, () => "menu"],
@@ -50,10 +60,35 @@ const RULES = [
     [/^(checklink|web) (\S+\.\S+)$/, m => `${m[1]} ${m[2]}`]
 ];
 
-function toCommand(text) {
+// Anything whose wording must reach the command untouched.
+function worded(body, owner) {
+    let m;
+    if ((m = /^say (.+)$/is.exec(body))) return "say " + m[1];
+    if ((m = /^(?:(?:send (?:me )?)?(?:a )?(?:voice ?note|vn)|(?:reply|answer|talk) (?:me )?(?:with|in) (?:a )?(?:voice|vn)(?: ?note)?)[\s:,]+(.+)$/is.exec(body))) return "vn " + m[1];
+    if (!owner) return null;
+    if ((m = /^(?:create|make|open) (?:a |new |a new )?(?:group|gc)(?: chat)?(?: called| named)? (.+?)(?: with (.+))?$/i.exec(body))) {
+        return `creategc ${m[1]} | ${m[2] || ""}`;
+    }
+    if ((m = /^(?:remember (?:that )?)?(.{1,30}?)(?:'s|’s) birthday is (?:on )?(.+?)$/i.exec(body))) return `birthday ${m[1]} ${m[2]}`;
+    if ((m = /^(?:tell|text|message|wish|send) (?!me\b|us\b)(.+)$/is.exec(body))) {
+        // "... at 8pm" turns it into a scheduled message.
+        const later = /^(.+?) (?:by|at) ((?:tomorrow (?:at )?)?\d{1,2}(?::\d{2})? ?(?:am|pm)?)( tomorrow)?$/is.exec(m[1]);
+        const when = later && (later[3] ? "tomorrow " + later[2] : later[2]);
+        if (later && parseWhen(when)) return `schedule ${when} ${later[1]}`;
+        return "tell " + m[1];
+    }
+    if ((m = /^schedule (.+)$/is.exec(body))) return "schedule " + m[1];
+    return null;
+}
+
+function toCommand(text, owner) {
     const called = /^(?:(?:hey|yo|oya|ok|okay)[\s,]+)?voltage\b[\s,:!-]*(.*)$/is.exec(String(text).trim());
     if (!called) return null;
-    const body = called[1].trim()
+    const raw = called[1].trim().replace(/^(?:(?:abeg|pls|plz|please|can you|could you|help me)[\s,]+)+/i, "");
+    if (/^reply for me\b/i.test(raw)) return null;
+    const relayed = worded(raw, owner);
+    if (relayed) return relayed.trim();
+    const body = raw
         .replace(/^(?:(?:abeg|pls|plz|please|can you|could you|help me)[\s,]+)+/i, "")
         .replace(/[\s,]+(?:abeg|pls|plz|please|for me)\b/gi, "")
         .replace(/[?!.\s]+$/, "");

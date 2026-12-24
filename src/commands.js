@@ -9,6 +9,8 @@ const games = require("./games");
 const contacts = require("./contacts");
 const afk = require("./afk");
 const natural = require("./natural");
+const social = require("./social");
+const { brand } = require("./sticker");
 const tools = require("./tools");
 const { chat } = require("./brain");
 const menus = require("./menus");
@@ -107,18 +109,29 @@ async function handleMessage(sock, message, baileys, forced) {
     const context = content.extendedTextMessage?.contextInfo;
     const tagged = [...(context?.mentionedJid || []), context?.participant].some(id => id && mine.includes(bare(id)));
 
+    const alert = value => send(sock, bare(sock.user?.id), { text: value });
+    if (!forced) {
+        // Watching must never stop a message from being handled.
+        await social.observe({
+            sock, jid, isGroup, fromMe: Boolean(message.key.fromMe), text, sender, name: message.pushName, loadGroup, alert
+        }).catch(error => console.error("[Voltage Watch]", error.message));
+    }
+
     const real = ["conversation", "extendedTextMessage", "imageMessage", "videoMessage", "audioMessage", "stickerMessage", "documentMessage"]
         .some(type => content[type]);
     if (!forced && real && await afk.get()) {
         if (message.key.fromMe) {
             // Typing anything yourself ends AFK. The summary goes to your own chat only.
-            if (!/^.afk\b/i.test(text) && !/^afk\b/.test(natural.toCommand(text) || "")) {
+            if (!/^.afk\b/i.test(text) && !/^afk\b/.test(natural.toCommand(text, true) || "")) {
                 const summary = await afk.stop();
                 const self = bare(sock.user?.id);
                 if (summary) await send(sock, self, { text: summary });
-                if (text.toLowerCase() === p + "back" || natural.toCommand(text) === "back") return;
+                if (text.toLowerCase() === p + "back" || natural.toCommand(text, true) === "back") return;
             }
         } else if (!owner && !blocked && (!isGroup || tagged) && !(await chatbot.isOn(jid))) {
+            if (/\b(urgent|emergency|asap|help me|call me now|important)\b/i.test(text)) {
+                await alert(`🚨 *Urgent?* ${message.pushName || "Someone"} (+${bare(senderIds.find(x => x?.endsWith("@s.whatsapp.net")) || sender).split("@")[0]}):\n${text.slice(0, 500)}`);
+            }
             const notice = await afk.ping(jid, message.pushName);
             if (notice) await send(sock, jid, { text: notice }, { quoted: message });
         }
@@ -126,7 +139,7 @@ async function handleMessage(sock, message, baileys, forced) {
 
     // "Voltage ping" runs .ping, with the same permission checks as typing it.
     const allowed = owner || trusted || (await getMode()) === "public";
-    const spoken = !blocked && allowed && !text.startsWith(p) && natural.toCommand(text);
+    const spoken = !blocked && allowed && !text.startsWith(p) && natural.toCommand(text, owner);
     if (spoken) text = p + spoken;
 
     // Group link guard: warn about risky links, without spending the scan quota.
@@ -167,6 +180,16 @@ async function handleMessage(sock, message, baileys, forced) {
     const arg = rest.join(" ");
     const reply = value => send(sock, jid, { text: value }, { quoted: message });
 
+    const social_ = () => social.run(name, {
+        sock, jid, p, owner, isGroup, content, sender, senderIds, reply, send, loadGroup, findMember, senderIsAdmin, alert,
+        pushName: message.pushName,
+        arg: text.slice(p.length).trim().slice(rawName.length).trim(),
+        quoted: textOf(unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage)).trim(),
+        ask: question => chat({ key: jid + ":vn", question, isOwner: owner, name: message.pushName })
+    });
+    // Group members can enter a giveaway even in private mode.
+    if (name === "join" && isGroup && !blocked && !limited("join:" + bare(sender))) return void await social_();
+
     // Private mode: only the linked number and the owner number are heard.
     const mode = await getMode();
     if (blocked || (!owner && !trusted && mode === "private")) return;
@@ -179,6 +202,8 @@ async function handleMessage(sock, message, baileys, forced) {
             await afk.start(text.slice(p.length).trim().slice(rawName.length).trim());
             return reply("💤 *AFK on.* I'll tell people you're away. Send any message to come back.");
         }
+
+        if (social.NAMES.includes(name)) return void await social_();
 
         if (name === "contacts" || name === "forget") {
             if (!owner) return reply("Only the owner can see contacts.");
@@ -348,11 +373,11 @@ async function handleMessage(sock, message, baileys, forced) {
                     const webp = await require("sharp")(file)
                         .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
                         .webp().toBuffer();
-                    return send(sock, jid, { sticker: webp });
+                    return send(sock, jid, { sticker: brand(webp) });
                 }
                 const made = await media.videoSticker(file);
                 try {
-                    const sticker = { sticker: made.webp, isAnimated: true };
+                    const sticker = { sticker: brand(made.webp), isAnimated: true };
                     if (!made.sound) return await send(sock, jid, sticker);
                     try {
                         return await send(sock, jid, { ...sticker, sound: { url: made.sound } });
@@ -401,11 +426,27 @@ async function handleMessage(sock, message, baileys, forced) {
 const handleParticipants = (sock, event) => moderation.participants(sock, event, send);
 
 async function sendDueReminders(sock) {
+    const self = bare(sock.user?.id);
+    const note = text => send(sock, self, { text });
+    await social.dueBirthdays(note);
+
     const list = await store.getJson("reminders", []);
     const due = list.filter(r => r.at <= Date.now());
     if (!due.length) return;
     await store.setJson("reminders", list.filter(r => r.at > Date.now()));
-    for (const r of due) await send(sock, r.jid, { text: "Reminder: " + r.text });
+    for (const r of due) {
+        try {
+            if (!r.relay) await send(sock, r.jid, { text: "Reminder: " + r.text });
+            else if (Date.now() - r.at > 21600000) await note(`⚠️ I was offline, so this never went to ${r.label}:\n${r.text}`);
+            else {
+                await send(sock, r.jid, { text: r.text }, undefined, true);
+                if (r.jid !== self) await note(`✅ Scheduled message sent to ${r.label}.`);
+            }
+        } catch (error) {
+            console.error("[Voltage] Scheduled send failed:", error.message);
+            await note(`⚠️ Couldn't send to ${r.label || "a chat"}: ${r.text}`);
+        }
+    }
 }
 
 module.exports = { handleMessage, handleParticipants, sendDueReminders };

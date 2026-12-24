@@ -2,6 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const { askProvider } = require("./ai");
+const { generate, textOf } = require("./gemini");
 
 const persona = fs.readFileSync(path.join(__dirname, "../data/persona.txt"), "utf8").trim().slice(0, 16000);
 const history = new Map();
@@ -10,7 +11,7 @@ const history = new Map();
 const AI_COMMANDS = ["menu", "ping", "status", "weather", "calc", "remind", "joke", "fact", "quote", "dare", "wyr",
     "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice", "rate", "ship", "daily", "balance",
     "profile", "leaderboard", "sticker", "scan", "checklink", "analyze", "ocr", "summarize", "transcribe",
-    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner"];
+    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats"];
 const TOOLS = `\nYou can run bot commands: ${AI_COMMANDS.join(", ")}. ONLY when the latest message clearly asks you to do one of these, reply with just "RUN: command arguments" (e.g. RUN: weather Lagos, RUN: remind 10m call mum). Otherwise chat normally.`;
 const LIMIT = 2000; // the free gateway's prompt limit
 
@@ -37,27 +38,31 @@ function buildPrompt({ head, question, past }) {
 }
 
 // Official Gemini API, used when GEMINI_API_KEY is set.
-async function askGemini(head, question, past, retry = true) {
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-        body: JSON.stringify({
-            system_instruction: { parts: [{ text: head }] },
-            contents: [{ role: "user", parts: [{ text:
-                (past.length ? "Recent chat:\n" + past.join("\n") + "\n\n" : "") + "Reply to: " + question }] }]
-        }),
-        signal: AbortSignal.timeout(30000)
+async function askGemini(head, question, past) {
+    const data = await generate({
+        system_instruction: { parts: [{ text: head }] },
+        contents: [{ role: "user", parts: [{ text:
+            (past.length ? "Recent chat:\n" + past.join("\n") + "\n\n" : "") + "Reply to: " + question }] }]
     });
-    if (response.status === 503 && retry) {
-        await new Promise(done => setTimeout(done, 1500));
-        return askGemini(head, question, past, false);
-    }
-    if (!response.ok) throw new Error(`Gemini returned ${response.status}.`);
-    const data = await response.json();
-    const answer = data.candidates?.[0]?.content?.parts?.map(x => x.thought ? "" : x.text || "").join("").trim();
+    const answer = textOf(data);
     if (!answer) throw new Error("Gemini returned no answer.");
     return answer;
+}
+
+// A plain job (translate, summarise) without the personality.
+async function task(instruction, text) {
+    if (process.env.GEMINI_API_KEY) {
+        try {
+            const answer = textOf(await generate({
+                system_instruction: { parts: [{ text: instruction }] },
+                contents: [{ role: "user", parts: [{ text: text.slice(-12000) }] }]
+            }));
+            if (answer) return answer;
+        } catch (error) {
+            console.error("[Voltage AI] Task failed:", error.message);
+        }
+    }
+    return (await askProvider("gemini", `${instruction}\n\n${text.slice(-(LIMIT - instruction.length - 10))}`)).answer;
 }
 
 async function chat({ key, question, isOwner, name, provider = "gemini", chatMode, transcript, about, commands }) {
@@ -80,4 +85,4 @@ async function chat({ key, question, isOwner, name, provider = "gemini", chatMod
     return answer;
 }
 
-module.exports = { chat, buildPrompt, AI_COMMANDS };
+module.exports = { chat, task, buildPrompt, AI_COMMANDS };

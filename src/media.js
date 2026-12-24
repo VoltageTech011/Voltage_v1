@@ -49,4 +49,19 @@ async function videoSticker(video) {
     }
 }
 
-module.exports = { videoSticker };
+// Speech from the AI (WAV or raw 24 kHz PCM) to a WhatsApp voice note.
+async function toVoice(audio) {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "voltage-"));
+    try {
+        const input = path.join(dir, "in");
+        const output = path.join(dir, "voice.ogg");
+        await fs.writeFile(input, audio);
+        const raw = audio.toString("ascii", 0, 4) === "RIFF" ? [] : ["-f", "s16le", "-ar", "24000", "-ac", "1"];
+        await exec([...raw, "-i", input, "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k", output]);
+        return await fs.readFile(output);
+    } finally {
+        await fs.rm(dir, { recursive: true, force: true });
+    }
+}
+
+module.exports = { videoSticker, toVoice };

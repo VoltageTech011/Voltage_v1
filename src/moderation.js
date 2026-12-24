@@ -71,7 +71,7 @@ async function run(name, ctx) {
     const info = content.extendedTextMessage?.contextInfo;
 
     if (name === "privacy") {
-        return reply("*PRIVACY*\n• Commands are handled by the owner's bot on Render.\n• AI, photo, document and voice commands send that content to an AI service (Google Gemini or a gateway).\n• Scans and link checks use VirusTotal.\n• Group settings, warnings, reminders and vault notes are stored in the bot's database.\n• Don't send passwords or private documents.");
+        return reply("*PRIVACY*\n• Commands are handled by the owner's bot on Render.\n• AI, photo, document and voice commands send that content to an AI service (Google Gemini or a gateway).\n• Scans and link checks use VirusTotal.\n• Group settings, warnings, reminders, vault notes, saved contacts, birthdays and message counts are stored in the bot's database.\n• Recent group messages are held in memory so the owner can ask for a summary.\n• Don't send passwords or private documents.");
     }
     if (name === "permissions") {
         return reply(`*PERMISSIONS*\n\n*Everyone:* ${EVERYONE.join(", ")} and general commands\n\n*Group admins:* ${ADMIN.join(", ")}\n\n*Owner:* ${OWNER.join(", ")}, private, public, vault, setprefix\n\n_In private mode only the owner and trusted users are heard._`);

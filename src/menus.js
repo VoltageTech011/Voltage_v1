@@ -38,6 +38,15 @@ const CATEGORIES = [
         ["tldr", "", "Shorten text"], ["judge", "", "Settle a fight"], ["caption", "topic", "TikTok captions"],
         ["pidgin", "text", "To Pidgin"], ["capsule", "3d", "Time capsule"], ["build", "text", "Log your work"],
         ["streak", "", "Build streak"], ["lineup", "4-3-3", "Formation"], ["vault", "", "Secret notes"]]],
+    ["SEND", "Send & Schedule", [
+        ["tell", "name", "Message someone"], ["schedule", "8pm", "Send later"], ["scheduled", "", "Waiting list"],
+        ["unschedule", "1", "Cancel one"], ["birthday", "name", "Save a date"], ["birthdays", "", "All dates"],
+        ["say", "text", "Voice note"], ["vn", "question", "Voice answer"], ["translate", "lang", "Any language"],
+        ["creategc", "name", "New group"]]],
+    ["WATCH", "Group Tools", [
+        ["catchup", "", "What I missed"], ["gcstats", "", "Group stats"], ["giveaway", "prize", "Start one"],
+        ["join", "", "Enter it"], ["draw", "", "Pick winner"], ["watch", "word", "Keyword alert"],
+        ["unwatch", "word", "Stop alert"], ["watching", "", "Alert list"], ["autotyping", "on/off", "Show typing"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -53,7 +62,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {
