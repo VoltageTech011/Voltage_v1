@@ -4,7 +4,7 @@ const CATEGORIES = [
     ["GENERAL", "System", [
         ["ping", "", "Speed test"], ["status", "", "Uptime"], ["mode", "", "Current mode"],
         ["afk", "reason", "Away mode"], ["private", "", "Owner only"], ["public", "", "Open to all"], ["about", "", "About Voltage"],
-        ["owner", "", "The creator"], ["whoami", "", "Your ID"]]],
+        ["owner", "", "My brother"], ["whoami", "", "Your ID"]]],
     ["AI", "Intelligence", [
         ["voltage", "text", "Ask Voltage"], ["analyze", "", "Read a photo"], ["ocr", "", "Get the text"],
         ["summarize", "", "Shorten a file"], ["transcribe", "", "Voice to text"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"]]],
@@ -47,6 +47,9 @@ const CATEGORIES = [
         ["catchup", "", "What I missed"], ["gcstats", "", "Group stats"], ["giveaway", "prize", "Start one"],
         ["join", "", "Enter it"], ["draw", "", "Pick winner"], ["watch", "word", "Keyword alert"],
         ["unwatch", "word", "Stop alert"], ["watching", "", "Alert list"], ["autotyping", "on/off", "Show typing"]]],
+    ["CREW", "Crew", [
+        ["introduce", "", "Ask the group"], ["iam", "name", "Introduce self"], ["members", "", "Who's who"],
+        ["forgetme", "", "Delete my info"], ["autoslow", "on/off", "Flood control"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -62,7 +65,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

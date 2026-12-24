@@ -10,6 +10,7 @@ const contacts = require("./contacts");
 const afk = require("./afk");
 const natural = require("./natural");
 const social = require("./social");
+const members = require("./members");
 const { brand } = require("./sticker");
 const tools = require("./tools");
 const { chat } = require("./brain");
@@ -160,6 +161,17 @@ async function handleMessage(sock, message, baileys, forced) {
 
     if (!text.startsWith(p)) {
         if (blocked) return;
+        // Replies to an "introduce yourself" post are saved, whatever the mode.
+        if (isGroup && !owner && context?.stanzaId && await social.isIntroReply(jid, context.stanzaId)) {
+            const who = members.parse(text);
+            if (who) {
+                await members.save(who, senderIds, jid);
+                await send(sock, jid, { react: { text: "✅", key: message.key } });
+            } else if (!limited("intro:" + bare(sender))) {
+                await send(sock, jid, { text: "Like this: _Daniel, his cousin, 14 May_" }, { quoted: message });
+            }
+            return;
+        }
         if (owner) {
             const learned = await contacts.learn({
                 text, content, jid, isGroup, loadGroup, findMember, altJid: message.key.remoteJidAlt,
@@ -167,10 +179,17 @@ async function handleMessage(sock, message, baileys, forced) {
             });
             if (learned) return void await send(sock, jid, { text: learned }, { quoted: message });
         }
+        const quotedText = textOf(unwrap(context?.quotedMessage)).trim();
+        let quoted = null;
+        if (context?.participant && quotedText) {
+            const theirs = mine.includes(bare(context.participant));
+            quoted = { name: theirs ? "Voltage/Voltage Lord" : (await members.identity([context.participant])).name, text: quotedText };
+        }
         await chatbot.handle({
-            jid, text, owner, tagged, isGroup, fromMe: Boolean(message.key.fromMe), mode: await getMode(), pushName: message.pushName,
-            contact: owner ? null : await contacts.find(senderIds),
+            jid, text, owner, tagged, isGroup, quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
+            speaker: owner ? null : await members.identity(senderIds, message.pushName),
             reply: value => send(sock, jid, { text: value }, { quoted: message }),
+            speak: audio => send(sock, jid, { audio, mimetype: "audio/ogg; codecs=opus", ptt: true }, { quoted: message }, true),
             run: forced || !allowed ? null : line => handleMessage(sock, message, baileys, p + line)
         });
         return;
@@ -188,7 +207,7 @@ async function handleMessage(sock, message, baileys, forced) {
         ask: question => chat({ key: jid + ":vn", question, isOwner: owner, name: message.pushName })
     });
     // Group members can enter a giveaway even in private mode.
-    if (name === "join" && isGroup && !blocked && !limited("join:" + bare(sender))) return void await social_();
+    if (["join", "iam", "forgetme"].includes(name) && (isGroup || name === "forgetme") && !blocked && !limited(name + ":" + bare(sender))) return void await social_();
 
     // Private mode: only the linked number and the owner number are heard.
     const mode = await getMode();
@@ -221,6 +240,9 @@ async function handleMessage(sock, message, baileys, forced) {
             const info = content.extendedTextMessage?.contextInfo;
             const target = info?.mentionedJid?.[0] || info?.participant;
             const self = [sock.user?.id, sock.user?.lid].filter(Boolean).map(bare);
+            if (name === "roast" && ((target && mine.includes(bare(target))) || /\b(voltage( lord)?|vl)\b/i.test(arg))) {
+                return reply(owner ? "Nah, I don't roast my brother. 🤝" : "Roast my brother? Your confidence needs roasting first. 😂");
+            }
             const result = await games.run(name, {
                 jid, p, target, pushName: message.pushName,
                 who: owner ? "owner" : bare(sender),
@@ -331,7 +353,7 @@ async function handleMessage(sock, message, baileys, forced) {
         switch (name) {
             case "ping": return ping(sock, value => send(sock, jid, value, value.edit ? undefined : { quoted: message }, true), FOOTER);
             case "status": return reply(`Online for ${Math.floor(process.uptime() / 60)} minutes.`);
-            case "about": return reply("Voltage: a WhatsApp AI and automation system built by Thereal_VoltageLord.");
+            case "about": return reply("I'm Voltage, Voltage Lord's digital brother. An AI that helps run his WhatsApp.");
             case "owner": {
                 const real = process.env.VOLTAGE_REAL_NAME;
                 return reply(`*👑 VOLTAGE LORD*\n${real ? `*Name:* ${real}\n` : ""}*Alias:* Thereal_VoltageLord\n_Programmer · Musician · Creator · Builder_\nFounder of Voltage Media.`);
@@ -428,7 +450,7 @@ const handleParticipants = (sock, event) => moderation.participants(sock, event,
 async function sendDueReminders(sock) {
     const self = bare(sock.user?.id);
     const note = text => send(sock, self, { text });
-    await social.dueBirthdays(note);
+    await social.dueBirthdays(note, (group, content) => send(sock, group, content));
 
     const list = await store.getJson("reminders", []);
     const due = list.filter(r => r.at <= Date.now());

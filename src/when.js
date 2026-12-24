@@ -39,4 +39,18 @@ function parseWhen(text, now = Date.now()) {
 
 const show = at => new Date(at + OFFSET).toISOString().slice(0, 16).replace("T", " ");
 
-module.exports = { parseWhen, show, OFFSET };
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+function parseDate(text) {
+    const match = /^(\d{1,2})(?:\/(\d{1,2})|(?:st|nd|rd|th)? (?:of )?([a-z]{3,9}))$/i.exec(text.trim()) ||
+        /^([a-z]{3,9}) (\d{1,2})(?:st|nd|rd|th)?$/i.exec(text.trim());
+    if (!match) return null;
+    const named = /^[a-z]/i.test(match[1]);
+    const day = Number(named ? match[2] : match[1]);
+    const word = named ? match[1] : match[3];
+    const month = word ? MONTHS.findIndex(m => m.startsWith(word.toLowerCase())) + 1 : Number(match[2]);
+    if (month < 1 || month > 12 || day < 1 || new Date(Date.UTC(2024, month - 1, day)).getUTCDate() !== day) return null;
+    return { day, month };
+}
+
+module.exports = { parseWhen, parseDate, show, OFFSET, MONTHS };

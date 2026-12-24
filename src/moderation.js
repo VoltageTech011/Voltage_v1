@@ -22,16 +22,35 @@ const isIn = (list, ids) => list.some(person => overlap(person, ids.filter(Boole
 
 // ---------- automatic guards ----------
 const recent = new Map();
+const traffic = new Map(); // group -> recent message times, for automatic slow mode
+
+// A flood from several people turns slow mode on for five minutes.
+async function autoSlow(ctx, settings, now, who) {
+    const { sock, jid, send, botIsAdmin } = ctx;
+    if (settings.autoslow === false || settings.slowmode || settings.autoSlowUntil > now) return;
+    const log = [...(traffic.get(jid) || []).filter(x => now - x.at < 30000), { at: now, who }];
+    traffic.set(jid, log);
+    if (traffic.size > 500) traffic.clear();
+    if (log.length < 25 || new Set(log.map(x => x.who)).size < 3 || !(await botIsAdmin())) return;
+    traffic.delete(jid);
+    settings.autoSlowUntil = now + 300000;
+    await save(jid, settings);
+    await audit(jid, "Auto slow mode on (flood)");
+    await send(sock, jid, { text: "🐢 *Chat's moving too fast.*\nSlow mode for 5 minutes: one message every 10s, extras get deleted.\n_Admins: .autoslow off_" });
+    setTimeout(() => send(sock, jid, { text: "Slow mode's off. Carry on. ✌️" }).catch(() => {}), 300000).unref?.();
+}
 
 // Deletes messages that break a group rule. Returns true if removed.
 async function guard(ctx) {
     const { sock, jid, message, content, text, senderIds, send, loadGroup, findMember, botIsAdmin } = ctx;
     const settings = await settingsOf(jid);
-    const on = ["antilink", "antispam", "antiflood", "slowmode", "autoclean"].some(k => settings[k]);
+    const now = Date.now();
+    await autoSlow(ctx, settings, now, senderIds.find(Boolean));
+    const slow = settings.slowmode || (settings.autoSlowUntil > now ? 10 : 0);
+    const on = slow || ["antilink", "antispam", "antiflood", "autoclean"].some(k => settings[k]);
     if (!on) return false;
 
     const ids = senderIds.filter(Boolean).map(bare);
-    const now = Date.now();
     const who = jid + ":" + ids[0];
     const log = (recent.get(who) || []).filter(x => now - x.at < 600000);
     const last = log.at(-1);
@@ -43,7 +62,7 @@ async function guard(ctx) {
     if (settings.antilink && LINK.test(text)) reason = "links aren't allowed";
     else if (settings.antispam && text && log.filter(x => x.text === text && now - x.at < 60000).length >= 4) reason = "repeated messages";
     else if (settings.antiflood && log.filter(x => now - x.at < 10000).length > 6) reason = "flooding";
-    else if (settings.slowmode && last && now - last.at < settings.slowmode * 1000) reason = "slow mode";
+    else if (slow && last && now - last.at < slow * 1000) reason = "slow mode";
     else if (settings.autoclean === "stickers" && content.stickerMessage) reason = "stickers are off";
     else if (settings.autoclean === "media" && (content.imageMessage || content.videoMessage || content.audioMessage || content.documentMessage)) reason = "media is off";
     if (!reason) return false;

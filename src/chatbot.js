@@ -2,16 +2,25 @@
 const store = require("./store");
 const { chat, AI_COMMANDS } = require("./brain");
 const contacts = require("./contacts");
+const members = require("./members");
+const voice = require("./voice");
 
 const WORD = /\bvoltage\b/i;
 const START = /^voltage\b/i;
 const ON = /^voltage[\s,:]+reply for me\b/i;
+const VOICE = /\b(vn|voice)\b/i;
+const INSULT = /\b(mumu|ode|olodo|werey|stupid|useless|fool|foolish|dumb|trash|yeye|idiot|clown)\b/i;
+const HIM = /\b(voltage|voltage lord|vl)\b/i;
+const SERIOUS = /\b(died|dead|passed away|sad|depressed|crying|heartbroken|hospital|suicide|kill myself|tired of life)\b/i;
 const OFF = /^voltage[\s,:]+(stop|off|stop replying)[.!]*$/i;
 
 const transcripts = new Map();
 const AI_MAY_RUN = new Set(AI_COMMANDS);
 const usage = new Map();
 let enabled = null;
+let voiced = null;
+const joined = new Map(); // group -> last time Voltage jumped in on its own
+const voiceChats = async () => (voiced ||= new Set(await store.getJson("voicechats", [])));
 
 const chats = async () => (enabled ||= new Set(await store.getJson("autochats", [])));
 
@@ -32,38 +41,62 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, pushName, contact, reply, run }) {
+async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, run }) {
     if (!text) return false;
     const set = await chats();
+    const spoken = await voiceChats();
 
     if (owner && (ON.test(text) || OFF.test(text))) {
         const on = ON.test(text);
+        const vn = on && VOICE.test(text);
         on ? set.add(jid) : set.delete(jid);
+        vn ? spoken.add(jid) : spoken.delete(jid);
         await store.setJson("autochats", [...set]);
+        await store.setJson("voicechats", [...spoken]);
         await reply(on
-            ? `Say less. I've got this chat now. ${jid.endsWith("@g.us") ? "Tag me, reply to me or say *Voltage*." : "Just type."} Send _Voltage stop_ to end it.`
+            ? `Say less. I've got this chat now${vn ? ", with voice notes" : ""}. ${jid.endsWith("@g.us") ? "Tag me, reply to me or say *Voltage*." : "Just type."} Send _Voltage stop_ to end it.`
             : "Alright, I'm out of this chat.");
         return true;
     }
 
     const on = set.has(jid);
-    // With auto-chat on, every incoming direct message counts. Groups need a tag, reply or "Voltage".
-    const called = on
+    let called = on
         ? WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
         : START.test(text) && (owner || mode === "public");
-    const name = owner ? "Voltage Lord" : contact?.name || String(pushName || "Someone").slice(0, 30);
+    const name = owner ? "Voltage Lord" : speaker.name;
     const past = transcripts.get(jid) || [];
-    if (on || called) remember(jid, `${name}: ${text}`);
+    const line = `${name}${quoted ? ` (replying to ${quoted.name}: "${quoted.text.slice(0, 60)}")` : ""}: ${text}`;
+    if (on || called || isGroup) remember(jid, line);
+
+    // In groups it has taken over, Voltage defends its brother and now and then joins the banter.
+    let extra = "";
+    if (on && isGroup && !owner) {
+        if (INSULT.test(text) && (tagged || HIM.test(text))) {
+            called = true;
+            extra = "\n(This message disses Voltage Lord or you. Defend your brother.)";
+        } else if (!called && text.length > 25 && !SERIOUS.test(text) && Date.now() - (joined.get(jid) || 0) > 600000 && Math.random() < 0.12) {
+            called = true;
+            joined.set(jid, Date.now());
+            if (joined.size > 500) joined.clear();
+            extra = "\n(Nobody called you. Add one short, fun line only if it really fits. Otherwise reply exactly SKIP.)";
+        }
+    }
     if (!called) return false;
     if (tooFast(jid)) return true;
 
     try {
-        const answer = await chat({
-            key: jid, question: `${name}: ${text}`, isOwner: owner, name: contact?.name || pushName,
-            about: owner ? await contacts.mentionedIn(text)
-                : contact ? `This person is ${contact.name}, Voltage Lord's ${contact.relation}. Greet them like you know that.` : "",
-            chatMode: true, transcript: past, commands: Boolean(run)
+        let answer = await chat({
+            key: jid, question: line + extra, isOwner: owner, name: speaker?.name,
+            about: owner ? await contacts.mentionedIn(text) : speaker.about,
+            chatMode: true, transcript: past, commands: Boolean(run) && !extra, group: isGroup,
+            notes: !owner && speaker.known
         });
+        const note = /^\s*NOTE:\s*(.+)$/im.exec(answer);
+        if (note) {
+            answer = answer.replace(/^\s*NOTE:.*$/gim, "").trim();
+            if (!owner && speaker.known) await members.addNote(senderIds, note[1]);
+        }
+        if (!answer || /^\W*SKIP\W*$/i.test(answer)) return true;
         const pick = /^\s*`?RUN:\s*\.?(\w+)([^\n`]*)/i.exec(answer);
         if (pick) {
             const command = pick[1].toLowerCase();
@@ -72,6 +105,14 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, pushNam
             return true;
         }
         remember(jid, `Voltage: ${answer}`);
+        if (spoken.has(jid) && answer.length <= 600) {
+            try {
+                await speak(await voice.speak(answer));
+                return true;
+            } catch (error) {
+                console.error("[Voltage Chat] Voice failed:", error.message);
+            }
+        }
         await reply(answer);
     } catch (error) {
         console.error("[Voltage Chat]", error.message);

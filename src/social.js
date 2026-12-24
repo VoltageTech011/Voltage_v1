@@ -4,13 +4,13 @@ const store = require("./store");
 const contacts = require("./contacts");
 const voice = require("./voice");
 const { task } = require("./brain");
-const { parseWhen, show, OFFSET } = require("./when");
+const { parseWhen, parseDate, show, OFFSET, MONTHS } = require("./when");
+const members = require("./members");
 
 const bare = jid => String(jid || "").replace(/:\d+(?=@)/, "");
 const tag = id => "@" + String(id).split("@")[0];
 const idsOf = m => [m?.id, m?.lid, m?.phoneNumber].filter(Boolean).map(bare);
 const local = digits => (digits.length === 11 && digits.startsWith("0") ? "234" + digits.slice(1) : digits) + "@s.whatsapp.net";
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 // One change at a time, so two messages can't overwrite each other.
 let queue = Promise.resolve();
@@ -46,26 +46,28 @@ async function person(text) {
 }
 
 // ---------- birthdays and scheduled messages ----------
-function parseDate(text) {
-    const match = /^(\d{1,2})(?:\/(\d{1,2})|(?:st|nd|rd|th)? (?:of )?([a-z]{3,9}))$/i.exec(text.trim()) ||
-        /^([a-z]{3,9}) (\d{1,2})(?:st|nd|rd|th)?$/i.exec(text.trim());
-    if (!match) return null;
-    const named = /^[a-z]/i.test(match[1]);
-    const day = Number(named ? match[2] : match[1]);
-    const word = named ? match[1] : match[3];
-    const month = word ? MONTHS.findIndex(m => m.startsWith(word.toLowerCase())) + 1 : Number(match[2]);
-    if (month < 1 || month > 12 || day < 1 || new Date(Date.UTC(2024, month - 1, day)).getUTCDate() !== day) return null;
-    return { day, month };
-}
-
-async function dueBirthdays(notify, now = Date.now()) {
+async function dueBirthdays(notify, greet, now = Date.now()) {
     const today = new Date(now + OFFSET);
     const [day, month, year] = [today.getUTCDate(), today.getUTCMonth() + 1, today.getUTCFullYear()];
+    await memberBirthdays(greet, day, month, year);
     const due = (await store.getJson("birthdays", [])).filter(b => b.day === day && b.month === month && b.told !== year);
     for (const b of due) await notify(`🎂 Today is *${b.name}'s* birthday.\nSay: _Voltage wish ${b.name} happy birthday_`);
     if (due.length) await update("birthdays", [], list => {
         for (const b of list) if (due.some(d => d.name === b.name)) b.told = year;
     });
+}
+
+// Wishes introduced group members in the groups they introduced themselves in.
+async function memberBirthdays(greet, day, month, year) {
+    const due = (await members.all()).filter(m => m.birthday?.day === day && m.birthday.month === month && m.wished !== year);
+    if (!due.length) return;
+    await members.update(list => {
+        for (const m of list) if (due.some(d => d.ids[0] === m.ids[0])) m.wished = year;
+    });
+    for (const m of due) {
+        const id = m.ids.find(x => x.endsWith("@lid")) || m.ids[0];
+        for (const group of m.groups) await greet(group, { text: `🎂 Happy birthday ${tag(id)} (${m.name})! Plenty more years. 🎉`, mentions: [id] });
+    }
 }
 
 // ---------- watching groups ----------
@@ -127,14 +129,28 @@ async function observe({ sock, jid, isGroup, fromMe, text, sender, name, loadGro
 }
 
 // ---------- commands ----------
-const OWNER = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
-const NAMES = [...OWNER, "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
+const OWNER = ["introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
+const NAMES = [...OWNER, "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 async function run(name, ctx) {
     const { sock, jid, p, owner, isGroup, arg, quoted, content, sender, senderIds, pushName, reply, send, loadGroup, findMember, senderIsAdmin, alert, ask } = ctx;
     if (OWNER.includes(name) && !owner) return reply("Only the owner can use this.");
     const voiceNote = async text => send(sock, jid, { audio: await voice.speak(text), mimetype: "audio/ogg; codecs=opus", ptt: true }, undefined, true);
 
+    if (name === "forgetme") {
+        return reply(await members.forgetMe(senderIds) ? "Done. I've deleted what I saved about you." : "I had nothing saved about you.");
+    }
+    if (name === "iam") {
+        const who = members.parse(arg);
+        if (!who) return reply(`Use ${p}iam Daniel, his cousin, 14 May (birthday is optional)`);
+        await members.save(who, senderIds, isGroup ? jid : null);
+        return reply(`Nice one, ${who.name}. Saved ✅\n_${p}forgetme removes it._`);
+    }
+    if (name === "members") {
+        const list = await members.all();
+        if (isGroup) return alert(list.map(m => `• ${m.name}: ${m.relation}`).join("\n") || "Nobody has introduced themselves yet.");
+        return reply(list.map(m => `• *${m.name}* (${m.relation})`).join("\n") || "Nobody has introduced themselves yet.");
+    }
     if (name === "tell") {
         const to = await person(arg);
         if (to.error) return reply(to.error);
@@ -236,6 +252,15 @@ async function run(name, ctx) {
     }
 
     if (!isGroup) return reply("Use this in a group.");
+    if (name === "introduce") {
+        const everyone = (await loadGroup()).participants.map(m => m.id);
+        const sent = await send(sock, jid, {
+            text: `👋 *INTRODUCE YOURSELF*\nI'm Voltage, Voltage Lord's digital brother.\n\n*Reply to this message* with:\nName, how you know him, birthday (optional)\n_Example: Daniel, his cousin, 14 May_\n\nI'll save it so I know who's who. Don't want that? Skip it, or type ${p}forgetme later.\n\n${everyone.map(tag).join(" ")}`,
+            mentions: everyone
+        });
+        await update("intros", {}, intros => { if (sent?.key?.id) intros[jid] = [...(intros[jid] || []), sent.key.id].slice(-3); });
+        return;
+    }
     if (name === "catchup") {
         const log = recent.get(jid) || [];
         if (log.length < 2) return alert("I haven't seen enough messages in that group yet. I only remember what arrived since my last restart.");
@@ -256,6 +281,12 @@ async function run(name, ctx) {
         return reply(result === "again" ? "You're already in." : `You're in 🎟️ Entries: ${result}`);
     }
     if (!(await senderIsAdmin())) return reply("Only group admins can use this.");
+    if (name === "autoslow") {
+        const value = arg.toLowerCase();
+        if (!["on", "off"].includes(value)) return reply(`Use ${p}autoslow on or off`);
+        await update("group:" + jid, {}, settings => { settings.autoslow = value === "on"; if (value === "off") delete settings.autoSlowUntil; });
+        return reply(`Auto slow mode is ${value}.`);
+    }
     if (name === "giveaway") {
         if (!arg) return reply(`Use ${p}giveaway 1k airtime, or ${p}giveaway cancel`);
         const cancel = arg.toLowerCase() === "cancel";
@@ -299,4 +330,7 @@ async function run(name, ctx) {
     }
 }
 
-module.exports = { run, NAMES, observe, dueBirthdays };
+// True when a message is a reply to one of our "introduce yourself" posts.
+const isIntroReply = async (jid, id) => Boolean(id && (await store.getJson("intros", {}))[jid]?.includes(id));
+
+module.exports = { run, NAMES, observe, dueBirthdays, isIntroReply };
