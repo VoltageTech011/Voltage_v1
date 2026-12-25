@@ -1,6 +1,7 @@
 // One door to Gemini. When a model hits its quota or is busy, the next one is tried.
 const TEXT_MODELS = () => [...new Set([process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])];
 const resting = new Map();
+const usage = require("./usage");
 
 async function generate(body, { models = TEXT_MODELS(), timeout = 15000 } = {}) {
     const ready = models.filter(m => (resting.get(m) || 0) < Date.now());
@@ -21,6 +22,7 @@ async function generate(body, { models = TEXT_MODELS(), timeout = 15000 } = {}) 
             status = 504;
             continue;
         }
+        usage.record(model, response.status);
         if (response.ok) return response.json();
         status = response.status;
         console.error(`[Voltage AI] ${model} returned ${status}.`);

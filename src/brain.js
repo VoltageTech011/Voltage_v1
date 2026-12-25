@@ -2,7 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const { askProvider } = require("./ai");
-const { generate, textOf } = require("./gemini");
+const brains = require("./brains");
 
 const persona = fs.readFileSync(path.join(__dirname, "../data/persona.txt"), "utf8").trim().slice(0, 16000);
 const history = new Map();
@@ -12,7 +12,7 @@ const { RAGE } = require("./rage");
 const AI_COMMANDS = ["menu", "ping", "status", "weather", "calc", "remind", "joke", "fact", "quote", "dare", "wyr",
     "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice", "rate", "ship", "daily", "balance",
     "profile", "leaderboard", "sticker", "scan", "checklink", "analyze", "ocr", "summarize", "transcribe",
-    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats"];
+    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats", "tsticker", "toimg", "tomp3", "usage"];
 const TOOLS = `\nYou can run bot commands: ${AI_COMMANDS.join(", ")}. ONLY when the latest message clearly asks you to do one of these, reply with just "RUN: command arguments" (e.g. RUN: weather Lagos, RUN: remind 10m call mum). Otherwise chat normally.`;
 const LIMIT = 2000; // the free gateway's prompt limit
 
@@ -22,9 +22,10 @@ const GROUP = "This is a group. Each line starts with the speaker's name: keep p
 const NOTE = "If the latest speaker reveals a lasting, harmless fact about themselves (nickname, hobby, favourite), add a last line 'NOTE: <short fact>'. Never note health, religion, politics, sex, money or anything sensitive.";
 
 // Gemini takes the whole persona; the free gateway only has room for the start of it.
-function system({ isOwner, name, chatMode, about, short, commands, group, notes, rage }) {
+function system({ isOwner, name, chatMode, about, short, commands, group, notes, rage, personaLimit }) {
     let self = isOwner ? persona : persona.replace(/^.*\bBorn\b.*\n?/m, "");
     if (short) self = self.slice(0, 800);
+    else if (personaLimit) self = self.slice(0, personaLimit);
     const real = process.env.VOLTAGE_REAL_NAME ? ", real name " + process.env.VOLTAGE_REAL_NAME : "";
     const who = isOwner
         ? `The person writing now IS Voltage Lord, your brother (verified by WhatsApp)${real}. Treat him as family and look out for him.`
@@ -41,31 +42,10 @@ function buildPrompt({ head, question, past }) {
     return compose().slice(0, LIMIT);
 }
 
-// Official Gemini API, used when GEMINI_API_KEY is set.
-async function askGemini(head, question, past) {
-    const data = await generate({
-        system_instruction: { parts: [{ text: head }] },
-        contents: [{ role: "user", parts: [{ text:
-            (past.length ? "Recent chat:\n" + past.join("\n") + "\n\n" : "") + "Reply to: " + question }] }]
-    });
-    const answer = textOf(data);
-    if (!answer) throw new Error("Gemini returned no answer.");
-    return answer;
-}
-
 // A plain job (translate, summarise) without the personality.
 async function task(instruction, text) {
-    if (process.env.GEMINI_API_KEY) {
-        try {
-            const answer = textOf(await generate({
-                system_instruction: { parts: [{ text: instruction }] },
-                contents: [{ role: "user", parts: [{ text: text.slice(-12000) }] }]
-            }));
-            if (answer) return answer;
-        } catch (error) {
-            console.error("[Voltage AI] Task failed:", error.message);
-        }
-    }
+    const answer = await brains.ask("task", () => instruction, text.slice(-12000));
+    if (answer) return answer;
     return (await askProvider("gemini", `${instruction}\n\n${text.slice(-(LIMIT - instruction.length - 10))}`)).answer;
 }
 
@@ -74,12 +54,11 @@ async function chat({ key, question, isOwner, name, provider = "gemini", chatMod
     const head = system({ isOwner, name, chatMode, about, commands, group, notes, rage });
     const asked = question.slice(0, 800);
     let answer;
-    if (process.env.GEMINI_API_KEY && provider === "gemini") {
-        try {
-            answer = await askGemini(head, asked, past);
-        } catch (error) {
-            console.error("[Voltage AI] Official API failed:", error.message);
-        }
+    if (provider === "gemini") {
+        const user = (past.length ? "Recent chat:\n" + past.join("\n") + "\n\n" : "") + "Reply to: " + asked;
+        // Only Gemini gets the whole persona; the others have tighter token limits.
+        answer = await brains.ask("chat", name_ => name_ === "gemini" ? head
+            : system({ isOwner, name, chatMode, about, commands, group, notes, rage, personaLimit: 3000 }), user);
     }
     answer ||= (await askProvider(provider, buildPrompt({ head: (rage ? RAGE + "\n" : "") + system({ isOwner, name, chatMode, about, group, short: true }), question: asked, past }))).answer;
     if (!transcript) {

@@ -42,4 +42,18 @@ function brand(webp, pack = "Voltage", author = "Thereal_VoltageLord") {
     return Buffer.concat([Buffer.from("RIFF"), size, body]);
 }
 
-module.exports = { brand };
+// White bold words on a dark square.
+async function fromText(text) {
+    const sharp = require("sharp");
+    const safe = text.slice(0, 200).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const words = await sharp({ text: {
+        text: `<span foreground="white">${safe}</span>`, font: "DejaVu Sans Bold",
+        fontfile: require("path").join(__dirname, "../fonts/DejaVuSans-Bold.ttf"),
+        width: 440, height: 440, align: "centre", rgba: true, wrap: "word"
+    } }).png().toBuffer();
+    const webp = await sharp({ create: { width: 512, height: 512, channels: 4, background: "#111111" } })
+        .composite([{ input: words }]).webp().toBuffer();
+    return brand(webp);
+}
+
+module.exports = { brand, fromText };

@@ -51,6 +51,9 @@ const CATEGORIES = [
         ["introduce", "", "Ask the group"], ["iam", "name", "Introduce self"], ["members", "", "Who's who"],
         ["forgetme", "", "Delete my info"], ["autoslow", "on/off", "Flood control"], ["rage", "@user", "No mercy roast"],
         ["calm", "", "End rage mode"], ["dmwelcome", "on/off", "Greet new chats"]]],
+    ["MEDIA", "Media & Data", [
+        ["tsticker", "text", "Words sticker"], ["toimg", "", "Sticker to photo"], ["tomp3", "", "Video to MP3"],
+        ["usage", "", "AI limits"], ["backup", "", "Save my data"], ["restore", "", "Load a backup"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -66,7 +69,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", CREW: "👨‍👩‍👦" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

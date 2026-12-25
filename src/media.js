@@ -64,4 +64,22 @@ async function toVoice(audio) {
     }
 }
 
-module.exports = { videoSticker, toVoice };
+// The sound of a video or audio file as MP3.
+async function toMp3(input) {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "voltage-"));
+    try {
+        const source = path.join(dir, "in");
+        const output = path.join(dir, "out.mp3");
+        await fs.writeFile(source, input);
+        try {
+            await exec(["-i", source, "-vn", "-t", "900", "-b:a", "128k", output]);
+        } catch {
+            throw new Error("I couldn't find any sound in that.");
+        }
+        return await fs.readFile(output);
+    } finally {
+        await fs.rm(dir, { recursive: true, force: true });
+    }
+}
+
+module.exports = { videoSticker, toVoice, toMp3 };

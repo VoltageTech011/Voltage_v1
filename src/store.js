@@ -72,4 +72,12 @@ async function getJson(key, fallback) {
 
 const setJson = (key, value) => set(key, JSON.stringify(value));
 
-module.exports = { get, set, del, getJson, setJson };
+// Every saved key and value, for backups.
+async function entries() {
+    await init();
+    if (pool) return (await pool.query("SELECT k, v FROM voltage_kv")).rows.map(r => [r.k, r.v]);
+    const names = (await fs.readdir(DIR)).filter(n => n.endsWith(".json"));
+    return Promise.all(names.map(async n => [decodeURIComponent(n.slice(0, -5)), await fs.readFile(path.join(DIR, n), "utf8")]));
+}
+
+module.exports = { get, set, del, getJson, setJson, entries };
