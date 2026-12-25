@@ -3,7 +3,7 @@ const gemini = require("./gemini");
 const usage = require("./usage");
 
 const OPENAI_STYLE = {
-    groq: { url: "https://api.groq.com/openai/v1/chat/completions", key: "GROQ_API_KEY", model: () => process.env.GROQ_MODEL || "llama-3.3-70b-versatile" },
+    groq: { url: "https://api.groq.com/openai/v1/chat/completions", key: "GROQ_API_KEY", model: () => process.env.GROQ_MODEL || "openai/gpt-oss-120b", spare: "openai/gpt-oss-20b" },
     mistral: { url: "https://api.mistral.ai/v1/chat/completions", key: "MISTRAL_API_KEY", model: () => process.env.MISTRAL_MODEL || "mistral-small-latest" },
     openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY", model: () => process.env.OPENROUTER_MODEL || "openrouter/free" }
 };
@@ -24,19 +24,27 @@ async function call(name, system, user) {
         }));
     }
     const provider = OPENAI_STYLE[name];
-    const model = provider.model();
-    const response = await fetch(provider.url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env[provider.key] },
-        body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: 900 }),
-        signal: AbortSignal.timeout(15000)
-    });
-    usage.record(model, response.status);
-    if (!response.ok) {
-        resting.set(name, Date.now() + (response.status === 429 ? 60000 : 10000));
-        throw new Error(`${name} returned ${response.status}.`);
+    let status;
+    // A retired or rate-limited model hands over to the provider's spare.
+    for (const model of [provider.model(), provider.spare].filter(Boolean)) {
+        const response = await fetch(provider.url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env[provider.key] },
+            body: JSON.stringify({
+                model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: 1500,
+                ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {})
+            }),
+            signal: AbortSignal.timeout(15000)
+        });
+        usage.record(model, response.status);
+        if (response.ok) {
+            return (await response.json()).choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+        }
+        status = response.status;
+        if (![404, 429, 503].includes(status)) break;
     }
-    return (await response.json()).choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    resting.set(name, Date.now() + (status === 429 ? 60000 : 10000));
+    throw new Error(`returned ${status}.`);
 }
 
 // `system` is a function of the provider, so smaller free tiers can get a shorter prompt.
