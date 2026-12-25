@@ -3,6 +3,8 @@ const crypto = require("crypto");
 const store = require("./store");
 const contacts = require("./contacts");
 const voice = require("./voice");
+const rage = require("./rage");
+const dmwelcome = require("./dmwelcome");
 const { task } = require("./brain");
 const { parseWhen, parseDate, show, OFFSET, MONTHS } = require("./when");
 const members = require("./members");
@@ -129,7 +131,7 @@ async function observe({ sock, jid, isGroup, fromMe, text, sender, name, loadGro
 }
 
 // ---------- commands ----------
-const OWNER = ["introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
+const OWNER = ["dmwelcome", "rage", "calm", "introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
 const NAMES = [...OWNER, "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 async function run(name, ctx) {
@@ -137,6 +139,46 @@ async function run(name, ctx) {
     if (OWNER.includes(name) && !owner) return reply("Only the owner can use this.");
     const voiceNote = async text => send(sock, jid, { audio: await voice.speak(text), mimetype: "audio/ogg; codecs=opus", ptt: true }, undefined, true);
 
+    if (name === "dmwelcome") {
+        const [first = "", ...others] = arg.split(/\s+/);
+        const value = first.toLowerCase();
+        if (value === "on" || value === "off") {
+            await dmwelcome.configure({ on: value === "on" });
+            return reply(value === "on"
+                ? `DM welcome is on. First-time chats get greeted and asked who they are.\n_People you haven't messaged since today may count as new._`
+                : "DM welcome is off.");
+        }
+        if (value === "set" && others.length) {
+            await dmwelcome.configure({ note: arg.slice(3).trim().slice(0, 600) });
+            return reply("Welcome message saved.");
+        }
+        const config = await dmwelcome.settings();
+        return reply(`DM welcome is ${config.on ? "on" : "off"}.\nUse ${p}dmwelcome on, off, or set your message`);
+    }
+    if (name === "calm") {
+        rage.stop(jid);
+        return reply("Aight, I don calm. ✌️");
+    }
+    if (name === "rage") {
+        const info = content.extendedTextMessage?.contextInfo;
+        const target = info?.mentionedJid?.[0] || (isGroup ? info?.participant : quoted ? jid : null);
+        const mine = [sock.user?.id, sock.user?.lid, process.env.VOLTAGE_OWNER_NUMBER && process.env.VOLTAGE_OWNER_NUMBER + "@s.whatsapp.net"].filter(Boolean).map(bare);
+        const words = arg.replace(/@\d+/g, "").trim();
+        if ((target && mine.includes(bare(target))) || /\b(voltage( lord)?|vl|me|myself)\b/i.test(words)) return reply("Nah, I no dey rage on my brother. 🤝");
+        rage.start(jid);
+        if (/^(on|mode)?$/i.test(words) && !target && !quoted) return reply("😤 *RAGE MODE ON* for 10 minutes. Call me or tag them. _.calm_ ends it.");
+
+        const who = target ? tag(target) : words || "this person";
+        let line;
+        try {
+            line = await ask(`Roast ${target ? "the person being replied to" : words || "this person"} with no mercy, in under 60 words.${quoted ? ` They said: "${quoted.slice(0, 300)}"` : ""}`, true);
+        } catch (error) {
+            console.error("[Voltage Rage]", error.message);
+            line = rage.backup();
+        }
+        const text = target ? `${who} ${line}` : line;
+        return send(sock, jid, { text, mentions: target ? [target] : [] });
+    }
     if (name === "forgetme") {
         return reply(await members.forgetMe(senderIds) ? "Done. I've deleted what I saved about you." : "I had nothing saved about you.");
     }

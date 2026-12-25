@@ -4,6 +4,7 @@ const { chat, AI_COMMANDS } = require("./brain");
 const contacts = require("./contacts");
 const members = require("./members");
 const voice = require("./voice");
+const rage = require("./rage");
 
 const WORD = /\bvoltage\b/i;
 const START = /^voltage\b/i;
@@ -59,6 +60,13 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
         return true;
     }
 
+    // Anyone on the receiving end can end rage mode.
+    if (rage.active(jid) && /^(?:voltage[\s,]+)?(?:stop|calm down|chill|e don do|abeg stop)[.!]*$/i.test(text)) {
+        rage.stop(jid);
+        await reply("Aight, I don calm. ✌️");
+        return true;
+    }
+
     const on = set.has(jid);
     let called = on
         ? WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
@@ -89,7 +97,7 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
             key: jid, question: line + extra, isOwner: owner, name: speaker?.name,
             about: owner ? await contacts.mentionedIn(text) : speaker.about,
             chatMode: true, transcript: past, commands: Boolean(run) && !extra, group: isGroup,
-            notes: !owner && speaker.known
+            notes: !owner && speaker.known, rage: !owner && rage.active(jid)
         });
         const note = /^\s*NOTE:\s*(.+)$/im.exec(answer);
         if (note) {

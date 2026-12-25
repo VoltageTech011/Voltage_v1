@@ -49,7 +49,8 @@ const CATEGORIES = [
         ["unwatch", "word", "Stop alert"], ["watching", "", "Alert list"], ["autotyping", "on/off", "Show typing"]]],
     ["CREW", "Crew", [
         ["introduce", "", "Ask the group"], ["iam", "name", "Introduce self"], ["members", "", "Who's who"],
-        ["forgetme", "", "Delete my info"], ["autoslow", "on/off", "Flood control"]]],
+        ["forgetme", "", "Delete my info"], ["autoslow", "on/off", "Flood control"], ["rage", "@user", "No mercy roast"],
+        ["calm", "", "End rage mode"], ["dmwelcome", "on/off", "Greet new chats"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],

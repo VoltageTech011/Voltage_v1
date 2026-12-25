@@ -11,6 +11,7 @@ const afk = require("./afk");
 const natural = require("./natural");
 const social = require("./social");
 const members = require("./members");
+const dmwelcome = require("./dmwelcome");
 const { brand } = require("./sticker");
 const tools = require("./tools");
 const { chat } = require("./brain");
@@ -138,6 +139,18 @@ async function handleMessage(sock, message, baileys, forced) {
         }
     }
 
+    if (!forced && real && !isGroup) {
+        // Anyone you've written to is no stranger.
+        if (message.key.fromMe) await dmwelcome.markKnown(senderIds);
+        else if (!owner && !blocked && !text.startsWith(p) && !(await chatbot.isOn(jid))) {
+            const handled = await dmwelcome.incoming({
+                ids: senderIds, pushName: message.pushName, text, trusted, alert,
+                reply: value => send(sock, jid, { text: value }, { quoted: message })
+            });
+            if (handled) return;
+        }
+    }
+
     // "Voltage ping" runs .ping, with the same permission checks as typing it.
     const allowed = owner || trusted || (await getMode()) === "public";
     const spoken = !blocked && allowed && !text.startsWith(p) && natural.toCommand(text, owner);
@@ -204,7 +217,7 @@ async function handleMessage(sock, message, baileys, forced) {
         pushName: message.pushName,
         arg: text.slice(p.length).trim().slice(rawName.length).trim(),
         quoted: textOf(unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage)).trim(),
-        ask: question => chat({ key: jid + ":vn", question, isOwner: owner, name: message.pushName })
+        ask: (question, raging) => chat({ key: jid + ":vn", question, isOwner: owner, name: message.pushName, rage: raging, transcript: raging ? [] : undefined })
     });
     // Group members can enter a giveaway even in private mode.
     if (["join", "iam", "forgetme"].includes(name) && (isGroup || name === "forgetme") && !blocked && !limited(name + ":" + bare(sender))) return void await social_();

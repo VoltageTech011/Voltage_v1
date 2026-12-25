@@ -2,6 +2,7 @@
 const pino = require("pino");
 
 const commands = require("./commands");
+const dmwelcome = require("./dmwelcome");
 const { useStoreAuthState, clearSession } = require("./auth");
 
 class VoltageWhatsApp {
@@ -89,6 +90,14 @@ class VoltageWhatsApp {
                 commands.handleParticipants(sock, event)
                     .catch(e => console.error("[Voltage] Welcome failed:", e.message));
             });
+
+            // Contacts saved on the phone are never greeted as strangers.
+            const saved = list => {
+                const ids = list.filter(c => c.name).flatMap(c => [c.id, c.lid, c.phoneNumber]).filter(Boolean);
+                if (ids.length) dmwelcome.markKnown(ids).catch(e => console.error("[Voltage] Contacts:", e.message));
+            };
+            sock.ev.on("contacts.upsert", saved);
+            sock.ev.on("contacts.update", saved);
 
             // WhatsApp is ready for a pairing request once it sends a QR.
             this.qrReady = new Promise((resolve, reject) => {

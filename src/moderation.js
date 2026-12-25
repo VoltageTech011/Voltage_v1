@@ -1,5 +1,6 @@
 // Group management, moderation, automatic guards and user access.
 const store = require("./store");
+const contacts = require("./contacts");
 
 const bare = jid => String(jid || "").replace(/:\d+(?=@)/, "");
 const idsOf = m => [m?.id, m?.lid, m?.phoneNumber].filter(Boolean).map(bare);
@@ -116,9 +117,17 @@ async function run(name, ctx) {
         if (name === "whitelist" && !["add", "remove"].includes(words[0])) {
             return reply(`*TRUSTED*\n${show(data.trusted)}\n\nUse ${p}whitelist add or remove, with a number, tag or reply`);
         }
-        const number = arg.replace(/@\d+/g, "").replace(/\D/g, "");
-        let target = info?.mentionedJid?.[0] || info?.participant ||
-            (number.length >= 8 ? number + "@s.whatsapp.net" : isGroup ? null : jid);
+        const blocking = name !== "whitelist";
+        const named = arg.replace(/@\d+/g, "").replace(/^(add|remove)\b/i, "").trim();
+        let number = named.replace(/\D/g, "");
+        if (number.length === 11 && number.startsWith("0")) number = "234" + number.slice(1);
+        let target = info?.mentionedJid?.[0] || (number.length >= 8 ? number + "@s.whatsapp.net" : null);
+        if (!target && named && !/^(him|her|them|this( (person|guy|number))?)$/i.test(words)) {
+            const found = (await contacts.all()).filter(x => x.name.toLowerCase() === named.toLowerCase());
+            if (found.length !== 1) return reply(`I don't have one contact called "${named}". Tag them, reply to them or use the number.`);
+            target = found[0].ids.find(id => id.endsWith("@s.whatsapp.net")) || found[0].ids[0];
+        }
+        target ||= isGroup ? info?.participant : jid;
         if (!target) return reply("Tag, reply to, or give the number of the person.");
         const member = isGroup ? findMember((await loadGroup()).participants, [target]) : null;
         const ids = member ? idsOf(member) : [bare(target)];
@@ -127,7 +136,26 @@ async function run(name, ctx) {
         data[key] = data[key].filter(x => !overlap(x, ids));
         if (!remove) data[key].push(ids);
         await store.setJson("access", data);
-        return reply(`${tag(ids.at(-1))} ${remove ? "removed from" : "added to"} the ${key} list.`);
+        if (!blocking) return reply(`${tag(ids.at(-1))} ${remove ? "removed from" : "added to"} the ${key} list.`);
+
+        // Block on WhatsApp itself, so their messages stop reaching this number.
+        let done = false;
+        for (const id of [...ids].sort(a => a.endsWith("@s.whatsapp.net") ? -1 : 1)) {
+            try {
+                await sock.updateBlockStatus(id, remove ? "unblock" : "block");
+                done = true;
+                break;
+            } catch (error) {
+                console.error("[Voltage] Block failed:", error.message);
+            }
+        }
+        const person = "+" + ids.find(x => x.endsWith("@s.whatsapp.net"))?.split("@")[0];
+        const note = done
+            ? `${remove ? "✅ Unblocked" : "🚫 Blocked"} ${person === "+undefined" ? "them" : person} on WhatsApp.`
+            : `WhatsApp didn't accept the ${remove ? "unblock" : "block"}, but the bot ${remove ? "will answer them again" : "now ignores them"}. Do it from the chat menu too.`;
+        // In their chat, keep the confirmation private.
+        if (!isGroup && ids.includes(bare(jid))) return send(sock, bare(sock.user?.id), { text: note });
+        return reply(note);
     }
 
     if (!isGroup) return reply("Use this in a group.");
