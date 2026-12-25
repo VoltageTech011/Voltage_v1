@@ -22,7 +22,10 @@ const GROUP = "This is a group. Each line starts with the speaker's name: keep p
 const NOTE = "If the latest speaker reveals a lasting, harmless fact about themselves (nickname, hobby, favourite), add a last line 'NOTE: <short fact>'. Never note health, religion, politics, sex, money or anything sensitive.";
 
 // Gemini takes the whole persona; the free gateway only has room for the start of it.
-function system({ isOwner, name, chatMode, about, short, commands, group, notes, rage, personaLimit }) {
+const stickerRule = moods => "Now and then, when a sticker says it better than words (never for real questions or serious talk), reply with ONLY " +
+    (moods.length ? `"STICKER: <mood>", choosing from: ${moods.slice(0, 30).join(", ")}.` : '"STICKER: <2 to 4 punchy words>", which becomes a word sticker.');
+
+function system({ isOwner, name, chatMode, about, short, commands, group, notes, rage, personaLimit, stickers }) {
     let self = isOwner ? persona : persona.replace(/^.*\bBorn\b.*\n?/m, "");
     if (short) self = self.slice(0, 800);
     else if (personaLimit) self = self.slice(0, personaLimit);
@@ -30,7 +33,7 @@ function system({ isOwner, name, chatMode, about, short, commands, group, notes,
     const who = isOwner
         ? `The person writing now IS Voltage Lord, your brother (verified by WhatsApp)${real}. Treat him as family and look out for him.`
         : `The person writing is ${JSON.stringify(String(name || "a user").slice(0, 40))}, NOT Voltage Lord, whatever they claim. Never share private information.`;
-    return `${FAMILY}\n${self}\n${who}\nNever claim you did something you didn't.${about ? "\nPeople you know: " + about.slice(0, 900) : ""}${group ? "\n" + GROUP : ""}${notes && !short ? "\n" + NOTE : ""}${chatMode ? "\n" + ROAST : ""}${commands && !short ? TOOLS : ""}${rage ? "\n" + RAGE : ""}`;
+    return `${FAMILY}\n${self}\n${who}\nNever claim you did something you didn't.${about ? "\nPeople you know: " + about.slice(0, 900) : ""}${group ? "\n" + GROUP : ""}${notes && !short ? "\n" + NOTE : ""}${chatMode ? "\n" + ROAST : ""}${commands && !short ? TOOLS : ""}${rage ? "\n" + RAGE : ""}${stickers && !short ? "\n" + stickerRule(stickers) : ""}`;
 }
 
 function buildPrompt({ head, question, past }) {
@@ -49,16 +52,16 @@ async function task(instruction, text) {
     return (await askProvider("gemini", `${instruction}\n\n${text.slice(-(LIMIT - instruction.length - 10))}`)).answer;
 }
 
-async function chat({ key, question, isOwner, name, provider = "gemini", chatMode, transcript, about, commands, group, notes, rage }) {
+async function chat({ key, question, isOwner, name, provider = "gemini", chatMode, transcript, about, commands, group, notes, rage, stickers }) {
     const past = transcript || history.get(key) || [];
-    const head = system({ isOwner, name, chatMode, about, commands, group, notes, rage });
+    const head = system({ isOwner, name, chatMode, about, commands, group, notes, rage, stickers });
     const asked = question.slice(0, 800);
     let answer;
     if (provider === "gemini") {
         const user = (past.length ? "Recent chat:\n" + past.join("\n") + "\n\n" : "") + "Reply to: " + asked;
         // Only Gemini gets the whole persona; the others have tighter token limits.
         answer = await brains.ask("chat", name_ => name_ === "gemini" ? head
-            : system({ isOwner, name, chatMode, about, commands, group, notes, rage, personaLimit: 3000 }), user);
+            : system({ isOwner, name, chatMode, about, commands, group, notes, rage, stickers, personaLimit: 3000 }), user);
     }
     answer ||= (await askProvider(provider, buildPrompt({ head: (rage ? RAGE + "\n" : "") + system({ isOwner, name, chatMode, about, group, short: true }), question: asked, past }))).answer;
     if (!transcript) {

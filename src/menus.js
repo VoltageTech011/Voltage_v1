@@ -52,7 +52,8 @@ const CATEGORIES = [
         ["forgetme", "", "Delete my info"], ["autoslow", "on/off", "Flood control"], ["rage", "@user", "No mercy roast"],
         ["calm", "", "End rage mode"], ["dmwelcome", "on/off", "Greet new chats"]]],
     ["MEDIA", "Media & Data", [
-        ["tsticker", "text", "Words sticker"], ["toimg", "", "Sticker to photo"], ["tomp3", "", "Video to MP3"],
+        ["tsticker", "text", "Words sticker"], ["addsticker", "", "Save a sticker"], ["stickers", "", "My collection"],
+        ["clearstickers", "", "Empty it"], ["toimg", "", "Sticker to photo"], ["tomp3", "", "Video to MP3"],
         ["usage", "", "AI limits"], ["backup", "", "Save my data"], ["restore", "", "Load a backup"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],

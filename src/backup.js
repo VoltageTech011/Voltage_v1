@@ -1,7 +1,8 @@
 // Saves everything except the WhatsApp login to one file, and puts it back.
 const store = require("./store");
 
-const secret = key => key.startsWith("auth");
+// Sticker files are left out to keep the backup small.
+const secret = key => key.startsWith("auth") || key.startsWith("sticker");
 
 async function make() {
     const data = {};

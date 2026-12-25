@@ -5,7 +5,7 @@ const games = require("./games");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "tsticker", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
+    "unwatch", "watching", "autotyping", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...moderation.NAMES, ...games.NAMES,
     "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
@@ -22,6 +22,7 @@ const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", 
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^(?:add|save|keep) (?:this|that) sticker$/, () => "addsticker"],
     [/^(?:make|turn|convert) (?:this|it|that)?\s*(?:sticker )?(?:back )?(?:to|into) (?:a |an )?(?:photo|image|picture)$/, () => "toimg"],
     [/^(?:convert (?:this|it|that)?\s*to mp3|extract (?:the )?audio|to mp3)$/, () => "tomp3"],
     [/^(?:make )?(?:a )?sticker (?:that says|saying) (.+)$/, m => "tsticker " + m[1]],

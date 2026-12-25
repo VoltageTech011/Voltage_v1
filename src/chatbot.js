@@ -4,6 +4,8 @@ const { chat, AI_COMMANDS } = require("./brain");
 const contacts = require("./contacts");
 const members = require("./members");
 const voice = require("./voice");
+const stickers = require("./stickers");
+const { fromText } = require("./sticker");
 const rage = require("./rage");
 
 const WORD = /\bvoltage\b/i;
@@ -42,7 +44,7 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, run }) {
+async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run }) {
     if (!text) return false;
     const set = await chats();
     const spoken = await voiceChats();
@@ -97,7 +99,8 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
             key: jid, question: line + extra, isOwner: owner, name: speaker?.name,
             about: owner ? await contacts.mentionedIn(text) : speaker.about,
             chatMode: true, transcript: past, commands: Boolean(run) && !extra, group: isGroup,
-            notes: !owner && speaker.known, rage: !owner && rage.active(jid)
+            notes: !owner && speaker.known, rage: !owner && rage.active(jid),
+            stickers: sendSticker && !spoken.has(jid) ? await stickers.moods() : undefined
         });
         const note = /^\s*NOTE:\s*(.+)$/im.exec(answer);
         if (note) {
@@ -110,6 +113,18 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
             const command = pick[1].toLowerCase();
             if (run && AI_MAY_RUN.has(command)) await run(`${command} ${pick[2].trim()}`.trim());
             else await reply("Say the command itself for that one. Check _.menu_");
+            return true;
+        }
+        const chosen = /^\W*STICKER:\s*([^\n]+)/i.exec(answer);
+        if (chosen) {
+            const mood = chosen[1].replace(/[`*_"<>]/g, "").trim().slice(0, 40);
+            remember(jid, `Voltage: [sticker: ${mood}]`);
+            try {
+                await sendSticker(await stickers.pick(mood) || await fromText(mood));
+            } catch (error) {
+                console.error("[Voltage Chat] Sticker failed:", error.message);
+                await reply(mood);
+            }
             return true;
         }
         remember(jid, `Voltage: ${answer}`);
