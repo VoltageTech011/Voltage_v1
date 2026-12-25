@@ -5,7 +5,7 @@ const games = require("./games");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
+    "unwatch", "watching", "autotyping", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...moderation.NAMES, ...games.NAMES,
     "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
@@ -16,12 +16,13 @@ const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about"
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",
     "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock",
-    "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
+    "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
 
 const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", uptime: "status", coins: "balance" };
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^(?:(?:show|list|check) )?(?:me )?(?:my )?(?:block ?list|blocked (?:chats|contacts|numbers|list|people))$|^who (?:have i|did i) block(?:ed)?$/, () => "blocklist"],
     [/^(?:add|save|keep) (?:this|that) sticker$/, () => "addsticker"],
     [/^(?:make|turn|convert) (?:this|it|that)?\s*(?:sticker )?(?:back )?(?:to|into) (?:a |an )?(?:photo|image|picture)$/, () => "toimg"],
     [/^(?:convert (?:this|it|that)?\s*to mp3|extract (?:the )?audio|to mp3)$/, () => "tomp3"],

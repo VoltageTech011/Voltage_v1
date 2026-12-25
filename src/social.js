@@ -131,7 +131,7 @@ async function observe({ sock, jid, isGroup, fromMe, text, sender, name, loadGro
 }
 
 // ---------- commands ----------
-const OWNER = ["dmwelcome", "rage", "calm", "introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
+const OWNER = ["blocklist", "dmwelcome", "rage", "calm", "introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
 const NAMES = [...OWNER, "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 async function run(name, ctx) {
@@ -154,6 +154,28 @@ async function run(name, ctx) {
         }
         const config = await dmwelcome.settings();
         return reply(`DM welcome is ${config.on ? "on" : "off"}.\nUse ${p}dmwelcome on, off, or set your message`);
+    }
+    if (name === "blocklist") {
+        const blocked = (await sock.fetchBlocklist()).filter(Boolean);
+        const saved = [...await contacts.all(), ...await members.all()];
+        const lines = [];
+        for (const id of blocked.slice(0, 100)) {
+            // WhatsApp often lists hidden ids; look up the number behind them.
+            let phone = id;
+            if (id.endsWith("@lid")) {
+                try { phone = await sock.signalRepository?.lidMapping?.getPNForLID(id) || id; } catch {}
+            }
+            const known = saved.find(x => x.ids.includes(bare(id)) || x.ids.includes(bare(phone)));
+            const number = phone.endsWith("@lid") ? "number hidden by WhatsApp" : "+" + bare(phone).split("@")[0];
+            lines.push(`${lines.length + 1}. ${known ? known.name + " " : ""}${number}`);
+        }
+        const text = blocked.length
+            ? `🚫 *Blocked on WhatsApp (${blocked.length})*\n${lines.join("\n")}\n\n_${p}unblock number to remove one_`
+            : "You haven't blocked anyone on WhatsApp.";
+        // The list is private, so it never lands in a group or someone else's chat.
+        if (bare(jid) === bare(sock.user?.id)) return reply(text);
+        await alert(text);
+        return reply("I've sent the list to your own chat.");
     }
     if (name === "calm") {
         rage.stop(jid);

@@ -27,7 +27,7 @@ const CATEGORIES = [
         ["antiflood", "on/off", "Stop floods"], ["slowmode", "30", "Cooldown"], ["autoclean", "media", "Auto delete"]]],
     ["PEOPLE", "People", [
         ["contacts", "", "People I know"], ["forget", "name", "Remove a person"], ["block", "@user", "Block from bot"],
-        ["unblock", "@user", "Unblock"], ["blacklist", "", "Blocked list"], ["whitelist", "add", "Trusted users"]]],
+        ["unblock", "@user", "Unblock"], ["blocklist", "", "Who I blocked"], ["blacklist", "", "Blocked list"], ["whitelist", "add", "Trusted users"]]],
     ["WELCOME", "Welcome", [
         ["welcome", "on/off", "Greet joiners"], ["autowelcome", "text", "Custom welcome"],
         ["goodbye", "on/off", "Farewell note"], ["leave", "", "Exit group"]]],
