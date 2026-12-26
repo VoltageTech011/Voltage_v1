@@ -148,7 +148,25 @@
   "permit": "2026-12-26",
   "pause": "2026-12-26",
   "resume": "2026-12-26",
-  "delete": "2026-12-26"
+  "delete": "2026-12-26",
+  "pdf": "2026-12-26",
+  "merge": "2026-12-26",
+  "split": "2026-12-26",
+  "compress": "2026-12-26",
+  "qr": "2026-12-26",
+  "fx": "2026-12-26",
+  "wa": "2026-12-26",
+  "cv": "2026-12-26",
+  "short": "2026-12-26",
+  "links": "2026-12-26",
+  "page": "2026-12-26",
+  "pages": "2026-12-26",
+  "delpage": "2026-12-26",
+  "monitor": "2026-12-26",
+  "form": "2026-12-26",
+  "forms": "2026-12-26",
+  "fill": "2026-12-26",
+  "results": "2026-12-26"
  },
  "changelog": [
   {
@@ -170,6 +188,10 @@
   {
    "date": "2026-12-26",
    "items": "Self-knowledge: help, find, changelog, update notices, health, settings, why, top, tutorial, disable and permit, pause and delete."
+  },
+  {
+   "date": "2026-12-26",
+   "items": "Web tools: PDF scanner, merge and split, compress, QR, live rates, chat links, CV maker, short links, web pages, page monitor and forms."
   }
  ]
 }

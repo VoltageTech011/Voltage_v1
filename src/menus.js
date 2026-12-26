@@ -62,6 +62,14 @@ const CATEGORIES = [
     ["CONTROL", "Control", [
         ["pause", "", "Stop auto replies"], ["resume", "", "Start again"], ["disable", "cmd", "Turn one off"],
         ["enable", "cmd", "Turn it on"], ["permit", "cmd", "Who may use it"], ["delete", "", "Unsend mine"]]],
+    ["WEB", "Web Tools", [
+        ["pdf", "", "Photos to PDF"], ["merge", "", "Join PDFs"], ["split", "1-3", "Take PDF pages"],
+        ["compress", "", "Shrink media"], ["qr", "text", "Make or read QR"], ["fx", "usd ngn", "Live rates"],
+        ["wa", "number", "Chat link"], ["cv", "", "Build a CV"]]],
+    ["LINKS", "Links & Forms", [
+        ["short", "link", "Short link"], ["links", "", "Click counts"], ["page", "words", "Make a web page"],
+        ["pages", "", "My pages"], ["monitor", "link", "Watch a page"], ["form", "a|b", "New form"],
+        ["fill", "code", "Answer a form"], ["forms", "", "My forms"], ["results", "code", "Form answers"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -77,7 +85,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

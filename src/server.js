@@ -6,6 +6,8 @@ const express = require("express");
 
 const { router: aiRouter } = require("./ai");
 const supportRouter = require("./support");
+const sites = require("./sites");
+const qr = require("./qr");
 const whatsapp = require("./whatsapp");
 const { hasSession } = require("./auth");
 const { sendDueReminders } = require("./commands");
@@ -79,6 +81,7 @@ app.get("/api/info", (req, res) => {
 
 app.use("/api/ai", aiRouter);
 app.use("/api/support", supportRouter);
+app.use(sites.router);
 
 app.get("/api/whatsapp/status", (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -191,6 +194,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     console.log("Support AI: Voltage Intelligence");
     console.log("Pairing gateway: enabled");
     console.log("----------------------------------");
+    qr.selfTest().catch(error => console.error("[Voltage] QR self-test:", error.message));
 });
 
 // Reconnect a saved session after a restart or redeploy.

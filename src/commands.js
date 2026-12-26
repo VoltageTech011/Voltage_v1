@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const store = require("./store");
 const control = require("./control");
+const webtools = require("./webtools");
 const helpdesk = require("./helpdesk");
 const chatbot = require("./chatbot");
 const media = require("./media");
@@ -123,6 +124,23 @@ async function handleMessage(sock, message, baileys, forced) {
     const tagged = [...(context?.mentionedJid || []), context?.participant].some(id => id && mine.includes(bare(id)));
 
     const alert = value => send(sock, bare(sock.user?.id), { text: value });
+
+    const talk = `${jid}|${bare(sender || jid)}`;
+    if (!forced && !blocked && !text.startsWith(p) && webtools.session(talk)) {
+        try {
+            const used = await webtools.incoming({
+                key: talk, text, content, alert, name: message.pushName,
+                get: async () => ({ file: await baileys.downloadMediaMessage({ key: message.key, message: content }, "buffer", {}) }),
+                reply: value => send(sock, jid, { text: value }, { quoted: message }),
+                send: value => send(sock, jid, value, { quoted: message })
+            });
+            if (used) return;
+        } catch (error) {
+            console.error("[Voltage] Tool step failed:", error.message);
+            return void await send(sock, jid, { text: error.message }, { quoted: message });
+        }
+    }
+
     if (!forced) {
         // Watching must never stop a message from being handled.
         await social.observe({
@@ -281,6 +299,11 @@ async function handleMessage(sock, message, baileys, forced) {
         return void await (refused ? reply(refused) : social_());
     }
 
+    if (name === "fill" && !isGroup && !blocked && !limited("fill:" + bare(sender))) {
+        const refused = await control.gate(name, { owner, senderIsAdmin, isGroup });
+        return void await (refused ? reply(refused) : webtools.run(name, { key: talk, p, owner, isGroup, arg, reply, sender: senderIds.find(x => x?.endsWith("@s.whatsapp.net")) || sender }));
+    }
+
     // Private mode: only the linked number and the owner number are heard.
     const mode = await getMode();
     if (blocked || (!owner && !trusted && mode === "private")) return;
@@ -410,6 +433,15 @@ async function handleMessage(sock, message, baileys, forced) {
             return { file, type, source, name: item.fileName || "file-from-whatsapp" };
         };
 
+        if (webtools.NAMES.includes(name)) {
+            return void await webtools.run(name, {
+                key: talk, p, owner, isGroup, reply, sender,
+                arg: text.slice(p.length).trim().slice(rawName.length).trim(),
+                quoted: textOf(quotedContent()).trim(),
+                get: attachment,
+                send: (value, toSelf) => toSelf ? send(sock, bare(sock.user?.id), value) : send(sock, jid, value, { quoted: message })
+            });
+        }
         if (name === "checklink") {
             const found = `${typed()} ${textOf(quotedContent())}`.match(/(https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?)/i);
             if (!found) return reply(`Use ${p}checklink example.com, or reply to a message with a link`);
@@ -621,6 +653,7 @@ async function sendDueReminders(sock) {
         await note(`✨ *I've been updated* (${update.date})\n${update.items}\n\n_.changelog for the full history_`);
     }
     const quiet = await control.paused();
+    await webtools.checkMonitors(note).catch(e => console.error("[Voltage Monitor]", e.message));
     await social.dueBirthdays(note, (group, content) => quiet ? null : send(sock, group, content));
 
     const list = await store.getJson("reminders", []);

@@ -6,7 +6,7 @@ const helpdesk = require("./helpdesk");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
+    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...moderation.NAMES, ...games.NAMES,
     "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
@@ -17,12 +17,19 @@ const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about"
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",
     "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock",
-    "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
+    "compress", "pdf", "cv", "links", "forms", "pages", "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
 
 const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", uptime: "status", coins: "balance" };
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^(?:make |create )?(?:a )?qr(?: code)? (?:for|of) (.{2,300})$/, m => "qr " + m[1]],
+    [/^(?:read|scan) (?:this |the )?qr(?: code)?$/, () => "qr"],
+    [/^(?:make|turn|convert) (?:this|these|it) (?:into |to )?(?:a )?pdf$/, () => "pdf"],
+    [/^compress (?:this|it|that)(?: video| photo| image)?$/, () => "compress"],
+    [/^(?:convert )?([\d,.]+ ?(?:usd|ngn|gbp|eur|ghs|btc|eth|usdt|naira|dollars?|pounds?|euros?)) (?:to|in) (usd|ngn|gbp|eur|ghs|btc|eth|usdt|naira|dollars?|pounds?|euros?)$/, m => `fx ${m[1]} ${m[2]}`],
+    [/^(?:make|build|create|write) (?:me )?(?:a |my )cv$/, () => "cv"],
+    [/^shorten (?:this )?(?:link |url )?(\S+\.\S+)$/, m => "short " + m[1]],
     [/^how (?:do|can) (?:i|you|we) (.{3,60})$/, m => helpdesk.about(m[1]) ? "find " + m[1] : ""],
     [/^(?:help (?:me )?with|explain|what does) \.?([a-z0-9]+)(?: command| do)?$/, m => ALL.has(m[1]) ? "help " + m[1] : ""],
     [/^what(?:'?s| is) new$/, () => "new"],

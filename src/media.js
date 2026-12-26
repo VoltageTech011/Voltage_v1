@@ -9,7 +9,7 @@ const run = promisify(execFile);
 let ffmpeg = "ffmpeg";
 try { ffmpeg = require("ffmpeg-static") || "ffmpeg"; } catch {}
 
-const exec = args => run(ffmpeg, ["-y", "-loglevel", "error", ...args], { timeout: 90000 });
+const exec = (args, timeout = 90000) => run(ffmpeg, ["-y", "-loglevel", "error", ...args], { timeout });
 const LIMIT = 500 * 1024; // animated sticker size limit
 
 async function videoSticker(video) {
@@ -82,4 +82,4 @@ async function toMp3(input) {
     }
 }
 
-module.exports = { videoSticker, toVoice, toMp3 };
+module.exports = { ffmpeg: exec, videoSticker, toVoice, toMp3 };

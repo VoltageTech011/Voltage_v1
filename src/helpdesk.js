@@ -11,7 +11,8 @@ const canonical = name => ALIASES[name] || name;
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
     "backup", "restore", "addsticker", "stickers", "clearstickers", "tell", "schedule", "scheduled", "unschedule", "birthday",
     "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "dmwelcome",
-    "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete"]);
+    "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
+    "short", "links", "page", "pages", "monitor", "form", "forms", "results"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
 
@@ -33,6 +34,13 @@ const MORE = {
     dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],
     ocr: ["(reply to photo)", "read text image"], summarize: ["(reply to file)", "shorten document"], transcribe: ["(reply to voice note)", "voice to text"],
+    pdf: ["(reply to a photo)", "scanner images document convert photos"], merge: ["", "combine join pdf documents"],
+    split: ["1-3,5", "pdf pages extract"], compress: ["(reply to a video)", "shrink reduce size smaller video photo"],
+    qr: ["https://example.com", "code barcode scan"], fx: ["100 usd ngn", "exchange currency crypto price dollar naira convert"],
+    wa: ["2348012345678 Hello", "chat link number without saving"], cv: ["", "resume job curriculum vitae"],
+    short: ["https://example.com/long", "url shortener link"], page: ["My Links | Hi | TikTok tiktok.com/@me", "website site landing bio invite"],
+    monitor: ["example.com/results admission", "watch website change alert"], form: ["RSVP | Name? | Coming?", "survey questions google collect"],
+    fill: ["a1b2c3", "answer form"], results: ["a1b2c3", "responses spreadsheet csv"],
     rage: ["(reply to someone)", "insult roast hard"], roast: ["@user", "joke tease"], tagall: ["meeting now", "mention everyone"],
     poll: ["Food? | Rice | Beans", "vote"], welcome: ["on", "greet joiners group"], usage: ["", "ai limit quota"]
 };
