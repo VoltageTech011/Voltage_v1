@@ -5,14 +5,15 @@ const menus = require("./menus");
 const moderation = require("./moderation");
 
 const history = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/history.json"), "utf8"));
-const ALIASES = { ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
+const ALIASES = { shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
 const canonical = name => ALIASES[name] || name;
 
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
     "backup", "restore", "addsticker", "stickers", "clearstickers", "tell", "schedule", "scheduled", "unschedule", "birthday",
     "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "dmwelcome",
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
-    "short", "links", "page", "pages", "monitor", "form", "forms", "results"]);
+    "short", "links", "page", "pages", "monitor", "form", "forms", "results",
+    "setmode", "logs", "diagnostics", "sessions", "logout"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
 
@@ -41,6 +42,12 @@ const MORE = {
     short: ["https://example.com/long", "url shortener link"], page: ["My Links | Hi | TikTok tiktok.com/@me", "website site landing bio invite"],
     monitor: ["example.com/results admission", "watch website change alert"], form: ["RSVP | Name? | Coming?", "survey questions google collect"],
     fill: ["a1b2c3", "answer form"], results: ["a1b2c3", "responses spreadsheet csv"],
+    encrypt: ["mypass | secret text", "secret hide protect message"], decrypt: ["mypass (reply)", "read secret"],
+    metaclean: ["(reply to a photo)", "remove location exif metadata privacy photo"], passgen: ["20", "generate password"],
+    regex: ["/\\d+/g order 45", "regular expression test"], base64: ["encode hello", "encode decode"],
+    repo: ["VoltageTech011/Voltage_v1", "github repository"], uptime: ["example.com", "website down check online"],
+    expandurl: ["bit.ly/abc", "short link destination reveal"], ip: ["8.8.8.8", "address location network"],
+    logout: ["confirm", "unlink disconnect session"],
     rage: ["(reply to someone)", "insult roast hard"], roast: ["@user", "joke tease"], tagall: ["meeting now", "mention everyone"],
     poll: ["Food? | Rice | Beans", "vote"], welcome: ["on", "greet joiners group"], usage: ["", "ai limit quota"]
 };

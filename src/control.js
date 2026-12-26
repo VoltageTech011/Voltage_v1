@@ -28,7 +28,7 @@ const REASONS = [
 ];
 const explain = line => REASONS.find(([pattern]) => pattern.test(line))?.[1] || "I don't have a simple explanation for this one.";
 
-const PROTECTED = new Set(["help", "menu", "enable", "disable", "permit", "pause", "resume"]);
+const PROTECTED = new Set(["help", "menu", "enable", "disable", "permit", "pause", "resume", "setmode"]);
 const NAMES = ["find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete"];
 
 let queue = Promise.resolve();

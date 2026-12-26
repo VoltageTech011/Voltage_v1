@@ -166,7 +166,44 @@
   "form": "2026-12-26",
   "forms": "2026-12-26",
   "fill": "2026-12-26",
-  "results": "2026-12-26"
+  "results": "2026-12-26",
+  "setmode": "2026-12-26",
+  "encrypt": "2026-12-26",
+  "decrypt": "2026-12-26",
+  "passgen": "2026-12-26",
+  "passwordcheck": "2026-12-26",
+  "hashfile": "2026-12-26",
+  "fileinfo": "2026-12-26",
+  "metaclean": "2026-12-26",
+  "hash": "2026-12-26",
+  "uuid": "2026-12-26",
+  "wiki": "2026-12-26",
+  "news": "2026-12-26",
+  "movie": "2026-12-26",
+  "anime": "2026-12-26",
+  "lyrics": "2026-12-26",
+  "ip": "2026-12-26",
+  "dns": "2026-12-26",
+  "whois": "2026-12-26",
+  "defineurl": "2026-12-26",
+  "github": "2026-12-26",
+  "repo": "2026-12-26",
+  "githubuser": "2026-12-26",
+  "npm": "2026-12-26",
+  "npmview": "2026-12-26",
+  "json": "2026-12-26",
+  "base64": "2026-12-26",
+  "regex": "2026-12-26",
+  "html": "2026-12-26",
+  "js": "2026-12-26",
+  "api": "2026-12-26",
+  "http": "2026-12-26",
+  "uptime": "2026-12-26",
+  "expandurl": "2026-12-26",
+  "logs": "2026-12-26",
+  "diagnostics": "2026-12-26",
+  "sessions": "2026-12-26",
+  "logout": "2026-12-26"
  },
  "changelog": [
   {
@@ -192,6 +229,10 @@
   {
    "date": "2026-12-26",
    "items": "Web tools: PDF scanner, merge and split, compress, QR, live rates, chat links, CV maker, short links, web pages, page monitor and forms."
+  },
+  {
+   "date": "2026-12-26",
+   "items": "Privacy tools, lookups (wiki, news, anime, DNS, whois), developer tools, web tests, logs and diagnostics."
   }
  ]
 }

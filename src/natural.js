@@ -6,7 +6,9 @@ const helpdesk = require("./helpdesk");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
+    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "setmode", "shorturl", "currency", "crypto", "qrcode", "npmsearch",
+    "encrypt", "decrypt", "passgen", "passwordcheck", "hashfile", "fileinfo", "metaclean", "hash", "uuid", "wiki", "news", "movie", "anime", "lyrics", "ip", "dns", "whois", "defineurl",
+    "github", "repo", "githubuser", "npm", "npmview", "json", "base64", "regex", "html", "js", "api", "http", "uptime", "expandurl", "logs", "diagnostics", "sessions", "logout", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...moderation.NAMES, ...games.NAMES,
     "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
@@ -17,12 +19,15 @@ const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about"
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",
     "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock",
-    "compress", "pdf", "cv", "links", "forms", "pages", "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
+    "news", "logs", "diagnostics", "uuid", "passgen", "sessions", "compress", "pdf", "cv", "links", "forms", "pages", "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
 
 const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", uptime: "status", coins: "balance" };
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^(?:search )?wiki(?:pedia)? (?:for )?(.{2,80})$/, m => "wiki " + m[1]],
+    [/^(?:latest )?news (?:about|on) (.{2,60})$/, m => "news " + m[1]],
+    [/^is (\S+\.[a-z]{2,}) (?:up|down|working)$/, m => "uptime " + m[1]],
     [/^(?:make |create )?(?:a )?qr(?: code)? (?:for|of) (.{2,300})$/, m => "qr " + m[1]],
     [/^(?:read|scan) (?:this |the )?qr(?: code)?$/, () => "qr"],
     [/^(?:make|turn|convert) (?:this|these|it) (?:into |to )?(?:a )?pdf$/, () => "pdf"],

@@ -12,7 +12,7 @@ const { RAGE } = require("./rage");
 const AI_COMMANDS = ["menu", "ping", "status", "weather", "calc", "remind", "joke", "fact", "quote", "dare", "wyr",
     "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice", "rate", "ship", "daily", "balance",
     "profile", "leaderboard", "sticker", "scan", "checklink", "analyze", "ocr", "summarize", "transcribe",
-    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats", "tsticker", "toimg", "tomp3", "usage", "find", "changelog", "new", "tutorial", "health", "settings", "why", "fx", "cv"];
+    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats", "tsticker", "toimg", "tomp3", "usage", "find", "changelog", "new", "tutorial", "health", "settings", "why", "fx", "cv", "wiki", "news", "anime", "movie"];
 const TOOLS = `\nYou can run bot commands: ${AI_COMMANDS.join(", ")}. ONLY when the latest message clearly asks you to do one of these, reply with just "RUN: command arguments" (e.g. RUN: weather Lagos, RUN: remind 10m call mum). Otherwise chat normally.`;
 const LIMIT = 2000; // the free gateway's prompt limit
 

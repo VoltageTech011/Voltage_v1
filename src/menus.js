@@ -70,6 +70,16 @@ const CATEGORIES = [
         ["short", "link", "Short link"], ["links", "", "Click counts"], ["page", "words", "Make a web page"],
         ["pages", "", "My pages"], ["monitor", "link", "Watch a page"], ["form", "a|b", "New form"],
         ["fill", "code", "Answer a form"], ["forms", "", "My forms"], ["results", "code", "Form answers"]]],
+    ["SECURE", "Privacy Tools", [
+        ["encrypt", "pass", "Lock a message"], ["decrypt", "pass", "Unlock a message"], ["passgen", "16", "Strong password"], ["passwordcheck", "text", "Check strength"], ["hashfile", "", "File fingerprint"], ["fileinfo", "", "File details"], ["metaclean", "", "Strip hidden data"], ["hash", "text", "Text hashes"], ["uuid", "", "Random ID"]]],
+    ["LOOKUP", "Lookups", [
+        ["wiki", "topic", "Wikipedia"], ["news", "topic", "Headlines"], ["movie", "title", "Film info"], ["anime", "title", "Anime info"], ["lyrics", "song", "Song and link"], ["ip", "address", "IP details"], ["dns", "domain", "DNS records"], ["whois", "domain", "Who registered"], ["defineurl", "link", "About a site"]]],
+    ["DEV", "Developer", [
+        ["github", "words", "Find repos"], ["repo", "o/name", "Repo details"], ["githubuser", "name", "User details"], ["npm", "words", "Find packages"], ["npmview", "name", "Package details"], ["json", "text", "Check JSON"], ["base64", "encode", "Base64"], ["regex", "/x/ text", "Test a pattern"], ["html", "code", "Tidy HTML"]]],
+    ["WEBTEST", "Web Tests", [
+        ["js", "code", "Explain code"], ["api", "link", "Call an API"], ["http", "link", "Inspect response"], ["uptime", "link", "Is it up?"], ["expandurl", "link", "Reveal short link"]]],
+    ["ADMINBOT", "Bot Admin", [
+        ["setmode", "public", "Private or public"], ["logs", "", "Recent logs"], ["diagnostics", "", "Deep checkup"], ["sessions", "", "Link status"], ["logout", "confirm", "Unlink the bot"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -85,7 +95,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

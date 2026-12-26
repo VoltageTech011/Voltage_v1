@@ -2,6 +2,9 @@ const crypto = require("crypto");
 const store = require("./store");
 const control = require("./control");
 const webtools = require("./webtools");
+const devtools = require("./devtools");
+// Other names people expect for commands that already exist.
+const SHORTCUTS = { shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
 const helpdesk = require("./helpdesk");
 const chatbot = require("./chatbot");
 const media = require("./media");
@@ -282,8 +285,13 @@ async function handleMessage(sock, message, baileys, forced) {
         return;
     }
     const [rawName, ...rest] = text.slice(p.length).trim().split(/\s+/);
-    const name = rawName.toLowerCase();
-    const arg = rest.join(" ");
+    let name = rawName.toLowerCase();
+    if (Object.hasOwn(SHORTCUTS, name)) name = SHORTCUTS[name];
+    let arg = rest.join(" ");
+    if (name === "setmode") {
+        const wanted = arg.trim().toLowerCase();
+        if (["private", "public"].includes(wanted)) { name = wanted; arg = ""; }
+    }
     const reply = value => send(sock, jid, { text: value }, { quoted: message });
 
     const social_ = () => social.run(name, {
@@ -440,6 +448,18 @@ async function handleMessage(sock, message, baileys, forced) {
                 quoted: textOf(quotedContent()).trim(),
                 get: attachment,
                 send: (value, toSelf) => toSelf ? send(sock, bare(sock.user?.id), value) : send(sock, jid, value, { quoted: message })
+            });
+        }
+        if (name === "setmode") return reply(`Use ${p}setmode private or ${p}setmode public. Mode now: ${mode}`);
+        if (devtools.NAMES.includes(name)) {
+            const own = !isGroup && mine.includes(bare(jid));
+            return void await devtools.run(name, {
+                sock, p, owner, isGroup, reply, get: attachment, ownChat: own,
+                arg: text.slice(p.length).trim().slice(rawName.length).trim(),
+                // Voltage's own footer isn't part of what you're replying to.
+                quoted: textOf(quotedContent()).replace(FOOTER, "").trim(),
+                send: value => send(sock, jid, value, { quoted: message }),
+                toSelf: value => alert(value)
             });
         }
         if (name === "checklink") {
