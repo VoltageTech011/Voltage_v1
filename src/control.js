@@ -50,7 +50,11 @@ async function gate(raw, { owner, senderIsAdmin, isGroup }) {
     if (rule === "off") return `.${name} is switched off.`;
     if (rule === "owner" && !owner) return `Only the owner can use .${name} right now.`;
     if (rule === "admins" && !owner && !(isGroup && await senderIsAdmin())) return `Only group admins can use .${name} right now.`;
-    if (helpdesk.table.has(name)) update("cmdstats", {}, stats => { stats[name] = (stats[name] || 0) + 1; }).catch(() => {});
+    if (helpdesk.table.has(name)) {
+        const count = stats => { stats[name] = (stats[name] || 0) + 1; };
+        update("cmdstats", {}, count).catch(() => {});
+        update("monthstats:" + new Date(Date.now() + 3600000).toISOString().slice(0, 7), {}, count).catch(() => {});
+    }
     return null;
 }
 

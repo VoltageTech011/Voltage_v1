@@ -13,7 +13,8 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "dmwelcome",
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
-    "setmode", "logs", "diagnostics", "sessions", "logout"]);
+    "setmode", "logs", "diagnostics", "sessions", "logout",
+    "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "tracker", "where"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
 
@@ -48,6 +49,13 @@ const MORE = {
     repo: ["VoltageTech011/Voltage_v1", "github repository"], uptime: ["example.com", "website down check online"],
     expandurl: ["bit.ly/abc", "short link destination reveal"], ip: ["8.8.8.8", "address location network"],
     logout: ["confirm", "unlink disconnect session"],
+    render: ["status Voltage_v1", "deploy server logs hosting"], git: ["read src/menus.js", "github repo code commit file"],
+    hook: ["new GitHub", "webhook notification receive"], downalert: ["mysite.com", "website down monitor alert"],
+    fix: ["(reply to an error)", "bug error debug solve"], handle: ["tiktok yourname", "set social username"],
+    handles: ["", "socials tiktok twitter links"], stats: ["tiktok (reply to screenshot)", "analytics followers growth"],
+    ideas: ["tiktok", "content post suggest"], where: ["", "phone location tracker find"], tracker: ["(share link)", "link phone tracker"],
+    q: ["(reply to a message)", "quote sticker"], pick: ["rice, beans or shawarma", "choose decide spin wheel random"],
+    countdown: ["Exam | 14 May", "days left until date"], wrapped: ["", "monthly recap summary"],
     rage: ["(reply to someone)", "insult roast hard"], roast: ["@user", "joke tease"], tagall: ["meeting now", "mention everyone"],
     poll: ["Food? | Rice | Beans", "vote"], welcome: ["on", "greet joiners group"], usage: ["", "ai limit quota"]
 };

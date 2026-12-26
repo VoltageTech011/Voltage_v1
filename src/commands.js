@@ -3,6 +3,7 @@ const store = require("./store");
 const control = require("./control");
 const webtools = require("./webtools");
 const devtools = require("./devtools");
+const studio = require("./studio");
 // Other names people expect for commands that already exist.
 const SHORTCUTS = { shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
 const helpdesk = require("./helpdesk");
@@ -451,6 +452,23 @@ async function handleMessage(sock, message, baileys, forced) {
             });
         }
         if (name === "setmode") return reply(`Use ${p}setmode private or ${p}setmode public. Mode now: ${mode}`);
+        if (studio.NAMES.includes(name)) {
+            const own = !isGroup && mine.includes(bare(jid));
+            const info = content.extendedTextMessage?.contextInfo;
+            return void await studio.run(name, {
+                jid, p, owner, reply, get: attachment,
+                arg: text.slice(p.length).trim().slice(rawName.length).trim(),
+                quoted: textOf(quotedContent()).replace(FOOTER, "").trim(),
+                // A sticker carries the pack name already.
+                send: value => send(sock, jid, value.sticker ? { sticker: brand(value.sticker), ...(name === "pick" ? { isAnimated: true } : {}) } : value, { quoted: message }),
+                secret: async value => {
+                    if (own) return reply(value);
+                    await alert(value);
+                    return reply("Sent to your own chat.");
+                },
+                author: async () => mine.includes(bare(info?.participant)) ? "Voltage Lord" : (await members.identity([info?.participant])).name
+            });
+        }
         if (devtools.NAMES.includes(name)) {
             const own = !isGroup && mine.includes(bare(jid));
             return void await devtools.run(name, {
@@ -674,6 +692,8 @@ async function sendDueReminders(sock) {
     }
     const quiet = await control.paused();
     await webtools.checkMonitors(note).catch(e => console.error("[Voltage Monitor]", e.message));
+    await studio.tick({ note, quiet, send: (to, value) => send(sock, to, { text: value }) })
+        .catch(e => console.error("[Voltage Studio]", e.message));
     await social.dueBirthdays(note, (group, content) => quiet ? null : send(sock, group, content));
 
     const list = await store.getJson("reminders", []);

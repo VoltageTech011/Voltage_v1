@@ -64,4 +64,23 @@ router.get("/p/:id", async (req, res) => {
     }
 });
 
+// Webhooks: what arrives is queued and delivered to WhatsApp shortly after.
+router.get("/h/:id", (req, res) => res.send("Voltage hook. Send a POST."));
+router.post("/h/:id", express.text({ type: req => !/json/.test(req.headers["content-type"] || ""), limit: "20kb" }), async (req, res) => {
+    try {
+        const hooks = await store.getJson("hooks", {});
+        if (!Object.hasOwn(hooks, req.params.id)) return gone(res);
+        const raw = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {}, null, 2);
+        const taken = await update("hookqueue", [], waiting => {
+            if (waiting.length >= 20) return false;
+            waiting.push({ id: Date.now() + ":" + Math.random(), label: hooks[req.params.id].label, body: String(raw).slice(0, 1500) });
+            return true;
+        });
+        return res.status(taken ? 200 : 429).send(taken ? "ok" : "Too many waiting.");
+    } catch (error) {
+        console.error("[Voltage Web]", error.message);
+        return res.status(500).send("Try again shortly.");
+    }
+});
+
 module.exports = { router, render, update, webLink, base };

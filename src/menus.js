@@ -80,6 +80,12 @@ const CATEGORIES = [
         ["js", "code", "Explain code"], ["api", "link", "Call an API"], ["http", "link", "Inspect response"], ["uptime", "link", "Is it up?"], ["expandurl", "link", "Reveal short link"]]],
     ["ADMINBOT", "Bot Admin", [
         ["setmode", "public", "Private or public"], ["logs", "", "Recent logs"], ["diagnostics", "", "Deep checkup"], ["sessions", "", "Link status"], ["logout", "confirm", "Unlink the bot"]]],
+    ["REMOTE", "Dev Remote", [
+        ["render", "list", "Your servers"], ["git", "files", "Your code"], ["hook", "new", "Webhook to chat"], ["downalert", "link", "Site down alert"], ["fix", "", "Explain an error"]]],
+    ["CREATOR", "Creator", [
+        ["handles", "", "My links"], ["handle", "app name", "Save a handle"], ["stats", "tiktok", "Analytics"], ["ideas", "topic", "Post ideas"], ["niche", "text", "What I post"], ["where", "", "Find my phone"], ["tracker", "link", "Link tracker"]]],
+    ["EXTRAS", "Extras", [
+        ["q", "", "Quote sticker"], ["pick", "a, b", "Let it spin"], ["countdown", "a|date", "Days left"], ["wrapped", "", "Month recap"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -95,7 +101,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

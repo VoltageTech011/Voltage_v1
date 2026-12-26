@@ -6,7 +6,7 @@ const helpdesk = require("./helpdesk");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "setmode", "shorturl", "currency", "crypto", "qrcode", "npmsearch",
+    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "render", "git", "hook", "downalert", "fix", "q", "pick", "countdown", "wrapped", "handle", "handles", "niche", "stats", "ideas", "tracker", "where", "setmode", "shorturl", "currency", "crypto", "qrcode", "npmsearch",
     "encrypt", "decrypt", "passgen", "passwordcheck", "hashfile", "fileinfo", "metaclean", "hash", "uuid", "wiki", "news", "movie", "anime", "lyrics", "ip", "dns", "whois", "defineurl",
     "github", "repo", "githubuser", "npm", "npmview", "json", "base64", "regex", "html", "js", "api", "http", "uptime", "expandurl", "logs", "diagnostics", "sessions", "logout", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
@@ -19,12 +19,17 @@ const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about"
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",
     "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock",
-    "news", "logs", "diagnostics", "uuid", "passgen", "sessions", "compress", "pdf", "cv", "links", "forms", "pages", "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
+    "wrapped", "handles", "news", "logs", "diagnostics", "uuid", "passgen", "sessions", "compress", "pdf", "cv", "links", "forms", "pages", "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
 
 const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", uptime: "status", coins: "balance" };
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^where(?:'?s| is| dey) my phone$|^find my phone$/, () => "where"],
+    [/^(?:what are |show )?my (?:handles|socials)$/, () => "handles"],
+    [/^(?:check |show )?my (tiktok|github|x|twitter|instagram|youtube) (?:stats|analytics)$/, m => "stats " + m[1]],
+    [/^(?:suggest|give me) (?:some )?(?:content|post|video)(?: ideas)?(?: (?:for|about) (.{2,60}))?$/, m => "ideas " + (m[1] || "")],
+    [/^(?:pick|choose)(?: one)?[: ]+(.{1,200}(?:,| or ).{1,200})$/, m => "pick " + m[1]],
     [/^(?:search )?wiki(?:pedia)? (?:for )?(.{2,80})$/, m => "wiki " + m[1]],
     [/^(?:latest )?news (?:about|on) (.{2,60})$/, m => "news " + m[1]],
     [/^is (\S+\.[a-z]{2,}) (?:up|down|working)$/, m => "uptime " + m[1]],
