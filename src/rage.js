@@ -16,7 +16,8 @@ const start = jid => {
     if (chats.size > 200) chats.delete(chats.keys().next().value);
 };
 const stop = jid => chats.delete(jid);
+const stopAll = () => chats.clear();
 const active = jid => (chats.get(jid) || 0) > Date.now();
 const backup = () => BACKUP[Math.floor(Math.random() * BACKUP.length)];
 
-module.exports = { RAGE, start, stop, active, backup };
+module.exports = { RAGE, start, stop, stopAll, active, backup };

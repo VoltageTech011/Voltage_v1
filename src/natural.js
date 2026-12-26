@@ -2,10 +2,11 @@
 const menus = require("./menus");
 const moderation = require("./moderation");
 const games = require("./games");
+const helpdesk = require("./helpdesk");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
+    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...moderation.NAMES, ...games.NAMES,
     "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
@@ -16,12 +17,20 @@ const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about"
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",
     "rules", "staff", "warnings", "audit", "blacklist", "tagall", "groupopen", "groupclose", "lock", "unlock",
-    "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
+    "changelog", "tutorial", "health", "settings", "pause", "resume", "blocklist", "block", "unblock", "usage", "backup", "toimg", "tomp3", "catchup", "scheduled", "birthdays", "watching", "gcstats", "join", "draw", "introduce", "members", "forgetme"]);
 
 const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", uptime: "status", coins: "balance" };
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
+    [/^how (?:do|can) (?:i|you|we) (.{3,60})$/, m => helpdesk.about(m[1]) ? "find " + m[1] : ""],
+    [/^(?:help (?:me )?with|explain|what does) \.?([a-z0-9]+)(?: command| do)?$/, m => ALL.has(m[1]) ? "help " + m[1] : ""],
+    [/^what(?:'?s| is) new$/, () => "new"],
+    [/^what(?:'?s| is) (?:on|turned on|switched on)$|^show settings$/, () => "settings"],
+    [/^why (?:did|does) (?:that|it|this) fail(?:ed)?$|^what went wrong$/, () => "why"],
+    [/^(?:health|status) check$/, () => "health"],
+    [/^delete (?:this|that|it)(?: message)?$/, () => "delete"],
+    [/^(disable|enable) (?:the )?\.?([a-z0-9]+)(?: command)?$/, m => ALL.has(m[2]) ? `${m[1]} ${m[2]}` : ""],
     [/^(?:(?:show|list|check) )?(?:me )?(?:my )?(?:block ?list|blocked (?:chats|contacts|numbers|list|people))$|^who (?:have i|did i) block(?:ed)?$/, () => "blocklist"],
     [/^(?:add|save|keep) (?:this|that) sticker$/, () => "addsticker"],
     [/^(?:make|turn|convert) (?:this|it|that)?\s*(?:sticker )?(?:back )?(?:to|into) (?:a |an )?(?:photo|image|picture)$/, () => "toimg"],
@@ -127,7 +136,8 @@ function toCommand(text, owner) {
         });
         original[0] = body;
         original.forEach((part, i) => { if (i && /^(private|public|open|close|kick|remove|promote|demote|warn|ban|roast|compliment|joke|fact|quote|riddle|dare|balance|coins|profile|rank|m|h|d|trivia|hangman|pidgin|tldr|caption|build|claude|checklink|web)$/i.test(part || "")) original[i] = part.toLowerCase(); });
-        return build(original).trim();
+        const line = build(original).trim();
+        if (line) return line;
     }
     return null;
 }

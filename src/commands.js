@@ -1,5 +1,7 @@
 const crypto = require("crypto");
 const store = require("./store");
+const control = require("./control");
+const helpdesk = require("./helpdesk");
 const chatbot = require("./chatbot");
 const media = require("./media");
 const safety = require("./safety");
@@ -102,6 +104,9 @@ async function handleMessage(sock, message, baileys, forced) {
     const senderIsAdmin = async () => owner || Boolean(findMember((await loadGroup()).participants, senderIds)?.admin);
     const botIsAdmin = async () =>
         Boolean(findMember((await loadGroup()).participants, [sock.user?.id, sock.user?.lid])?.admin);
+
+    // Paused: only the owner is heard, so nothing automatic happens.
+    if (!owner && !message.key.fromMe && await control.paused()) return;
 
     if (!forced && isGroup && !owner && await moderation.guard({
         sock, jid, message, content, text, senderIds, send, loadGroup, findMember, botIsAdmin
@@ -271,7 +276,10 @@ async function handleMessage(sock, message, baileys, forced) {
         ask: (question, raging) => chat({ key: jid + ":vn", question, isOwner: owner, name: message.pushName, rage: raging, transcript: raging ? [] : undefined })
     });
     // Group members can enter a giveaway even in private mode.
-    if (["join", "iam", "forgetme"].includes(name) && (isGroup || name === "forgetme") && !blocked && !limited(name + ":" + bare(sender))) return void await social_();
+    if (["join", "iam", "forgetme"].includes(name) && (isGroup || name === "forgetme") && !blocked && !limited(name + ":" + bare(sender))) {
+        const refused = await control.gate(name, { owner, senderIsAdmin, isGroup });
+        return void await (refused ? reply(refused) : social_());
+    }
 
     // Private mode: only the linked number and the owner number are heard.
     const mode = await getMode();
@@ -279,6 +287,20 @@ async function handleMessage(sock, message, baileys, forced) {
     if (!forced && !owner && limited(bare(sender))) return;
 
     try {
+        const refused = await control.gate(name, { owner, senderIsAdmin, isGroup });
+        if (refused) return reply(refused);
+
+        if (name === "help" && arg) {
+            const found = helpdesk.info(arg.split(/\s+/)[0], p);
+            return found ? reply(found) : control.run("find", { p, arg, reply });
+        }
+        if (control.NAMES.includes(name)) {
+            return void await control.run(name, {
+                sock, jid, p, owner, isGroup, context, mine, reply, alert,
+                arg: text.slice(p.length).trim().slice(rawName.length).trim()
+            });
+        }
+
         if (name === "afk" || name === "back") {
             if (!owner) return reply("Only the owner can use AFK.");
             if (name === "back") return reply("You're not AFK.");
@@ -349,7 +371,8 @@ async function handleMessage(sock, message, baileys, forced) {
         if (name === "menu" || name === "help") return sendList(menus.buttonMenu(p, user, footer));
         if (name === "cat") {
             const which = String(rest[0] || "").toLowerCase();
-            if (which === "more") return sendList(menus.buttonMenu(p, user, footer, true));
+            const more = /^more(\d?)$/.exec(which);
+            if (more) return sendList(menus.buttonMenu(p, user, footer, Number(more[1] || 1)));
             const list = menus.categoryMenu(p, which, footer);
             return list ? sendList(list) : reply(`Type ${p}menu`);
         }
@@ -560,7 +583,10 @@ async function handleMessage(sock, message, baileys, forced) {
                 const outcome = ["Draw.", "You win!", "I win."][(mine - bot + 3) % 3];
                 return reply(`You: ${moves[mine]}\nVoltage: ${moves[bot]}\n${outcome}`);
             }
-            default: return;
+            default: {
+                const close = helpdesk.suggest(name);
+                return close ? reply(`Did you mean *${p}${close}*?`) : undefined;
+            }
         }
     } catch (error) {
         console.error(`[Voltage] Command ${name} failed:`, error.message);
@@ -568,7 +594,7 @@ async function handleMessage(sock, message, baileys, forced) {
     }
 }
 
-const handleParticipants = (sock, event) => moderation.participants(sock, event, send);
+const handleParticipants = async (sock, event) => await control.paused() ? undefined : moderation.participants(sock, event, send);
 
 // The backup holds private data, so it only ever goes to your own chat.
 async function sendBackup(sock) {
@@ -587,7 +613,15 @@ async function sendDueReminders(sock) {
         await store.set("backupday", today);
         await sendBackup(sock).catch(e => console.error("[Voltage] Backup failed:", e.message));
     }
-    await social.dueBirthdays(note, (group, content) => send(sock, group, content));
+    // Tell the owner what changed after an update, once.
+    const update = helpdesk.latest();
+    const stamp = update.date + ":" + update.items.length;
+    if (await store.get("seenupdate") !== stamp) {
+        await store.set("seenupdate", stamp);
+        await note(`✨ *I've been updated* (${update.date})\n${update.items}\n\n_.changelog for the full history_`);
+    }
+    const quiet = await control.paused();
+    await social.dueBirthdays(note, (group, content) => quiet ? null : send(sock, group, content));
 
     const list = await store.getJson("reminders", []);
     const due = list.filter(r => r.at <= Date.now());

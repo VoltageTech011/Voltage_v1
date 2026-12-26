@@ -330,4 +330,4 @@ async function participants(sock, event, send) {
     });
 }
 
-module.exports = { run, guard, participants, access, isIn, NAMES };
+module.exports = { run, guard, participants, access, isIn, NAMES, OWNER, ADMIN };

@@ -41,13 +41,13 @@ const CATEGORIES = [
     ["SEND", "Send & Schedule", [
         ["tell", "name", "Message someone"], ["schedule", "8pm", "Send later"], ["scheduled", "", "Waiting list"],
         ["unschedule", "1", "Cancel one"], ["birthday", "name", "Save a date"], ["birthdays", "", "All dates"],
-        ["say", "text", "Voice note"], ["vn", "question", "Voice answer"], ["translate", "lang", "Any language"],
-        ["creategc", "name", "New group"]]],
+        ["say", "text", "Voice note"], ["vn", "question", "Voice answer"], ["translate", "lang", "Any language"]]],
     ["WATCH", "Group Tools", [
         ["catchup", "", "What I missed"], ["gcstats", "", "Group stats"], ["giveaway", "prize", "Start one"],
         ["join", "", "Enter it"], ["draw", "", "Pick winner"], ["watch", "word", "Keyword alert"],
         ["unwatch", "word", "Stop alert"], ["watching", "", "Alert list"], ["autotyping", "on/off", "Show typing"]]],
     ["CREW", "Crew", [
+        ["creategc", "name", "New group"],
         ["introduce", "", "Ask the group"], ["iam", "name", "Introduce self"], ["members", "", "Who's who"],
         ["forgetme", "", "Delete my info"], ["autoslow", "on/off", "Flood control"], ["rage", "@user", "No mercy roast"],
         ["calm", "", "End rage mode"], ["dmwelcome", "on/off", "Greet new chats"]]],
@@ -55,6 +55,13 @@ const CATEGORIES = [
         ["tsticker", "text", "Words sticker"], ["addsticker", "", "Save a sticker"], ["stickers", "", "My collection"],
         ["clearstickers", "", "Empty it"], ["toimg", "", "Sticker to photo"], ["tomp3", "", "Video to MP3"],
         ["usage", "", "AI limits"], ["backup", "", "Save my data"], ["restore", "", "Load a backup"]]],
+    ["HELP", "Help", [
+        ["help", "cmd", "Explain one"], ["find", "words", "Search commands"], ["tutorial", "", "Quick start"],
+        ["changelog", "", "History"], ["new", "", "Latest features"], ["health", "", "Bot checkup"],
+        ["settings", "", "What is on"], ["why", "", "Last error"], ["top", "", "Most used"]]],
+    ["CONTROL", "Control", [
+        ["pause", "", "Stop auto replies"], ["resume", "", "Start again"], ["disable", "cmd", "Turn one off"],
+        ["enable", "cmd", "Turn it on"], ["permit", "cmd", "Who may use it"], ["delete", "", "Unsend mine"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -70,7 +77,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {
@@ -119,10 +126,12 @@ function buttonMenu(p, user, footer, more) {
         title: `${ICONS[key]} ${title}`,
         description: `${list.length} command(s)`
     }));
-    const page = more ? rows.slice(9) : rows.slice(0, 9);
-    page.push(more
-        ? { id: `${p}menu`, title: "⬅️ Back", description: "First page" }
-        : { id: `${p}cat more`, title: "➡️ More", description: "Games, coins and more" });
+    // Nine categories a page; the last row moves to the next one.
+    const at = Number(more) || 0;
+    const page = rows.slice(at * 9, at * 9 + 9);
+    page.push(rows.length > (at + 1) * 9
+        ? { id: `${p}cat more${at ? at + 1 : ""}`, title: "➡️ More", description: "More categories" }
+        : { id: `${p}menu`, title: "⬅️ Back", description: "First page" });
     return listMessage(`Welcome, ${user}. Pick a category.`, "Open menu", "Categories", page, footer);
 }
 
@@ -135,4 +144,4 @@ function categoryMenu(p, wanted, footer) {
     return listMessage(`${ICONS[key]} ${title}: tap a command.`, "Show commands", title, rows, footer);
 }
 
-module.exports = { render, MENU_COMMANDS, usage, buttonMenu, categoryMenu };
+module.exports = { CATEGORIES, render, MENU_COMMANDS, usage, buttonMenu, categoryMenu };

@@ -1,0 +1,105 @@
+// What Voltage knows about its own commands: what they do, how to use them and when they arrived.
+const fs = require("fs");
+const path = require("path");
+const menus = require("./menus");
+const moderation = require("./moderation");
+
+const history = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/history.json"), "utf8"));
+const ALIASES = { ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
+const canonical = name => ALIASES[name] || name;
+
+const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
+    "backup", "restore", "addsticker", "stickers", "clearstickers", "tell", "schedule", "scheduled", "unschedule", "birthday",
+    "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "dmwelcome",
+    "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete"]);
+const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats"]);
+const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
+
+// Example and the other words people use when looking for it.
+const MORE = {
+    help: ["schedule", "explain command"], find: ["group", "search commands"], disable: ["rage", "turn off command"],
+    enable: ["rage", "turn on command"], permit: ["joke admins", "restrict permission who can"], pause: ["", "stop everything quiet emergency"],
+    delete: ["(reply to my message)", "remove unsend"], schedule: ["8pm Daniel good evening", "send message later time remind someone"],
+    tell: ["Daniel I'm on my way", "send message someone by name"], remind: ["10m call mum", "reminder alarm later"],
+    say: ["good night", "voice note speak audio"], vn: ["who is CR7", "voice answer audio"], translate: ["French good morning", "language"],
+    sticker: ["(reply to photo or video)", "make sticker"], tsticker: ["no wahala", "text words sticker"],
+    addsticker: ["(reply to a sticker)", "save sticker"], toimg: ["(reply to sticker)", "sticker to photo image picture"],
+    tomp3: ["(reply to video)", "audio music extract convert"], weather: ["Lagos", "rain temperature"], calc: ["25*4", "math maths"],
+    block: ["(reply or number)", "stop someone messaging"], unblock: ["08012345678", "allow again"], kick: ["@user", "remove member"],
+    add: ["08012345678", "add member group"], creategc: ["Squad | Daniel", "new group create gc"], introduce: ["", "members know names"],
+    iam: ["Daniel, his cousin, 14 May", "introduce myself"], birthday: ["Daniel 14 May", "date"], afk: ["sleeping", "away busy"],
+    catchup: ["", "missed summary"], gcstats: ["", "activity active members"], watch: ["giveaway", "alert keyword notify"],
+    giveaway: ["1k airtime", "raffle winner"], antilink: ["on", "links spam"], slowmode: ["30", "flood fast"],
+    dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
+    scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],
+    ocr: ["(reply to photo)", "read text image"], summarize: ["(reply to file)", "shorten document"], transcribe: ["(reply to voice note)", "voice to text"],
+    rage: ["(reply to someone)", "insult roast hard"], roast: ["@user", "joke tease"], tagall: ["meeting now", "mention everyone"],
+    poll: ["Food? | Rice | Beans", "vote"], welcome: ["on", "greet joiners group"], usage: ["", "ai limit quota"]
+};
+
+const table = new Map();
+for (const [, category, list] of menus.CATEGORIES) {
+    for (const [name, args, desc] of list) table.set(name, { name, category, args, desc });
+}
+
+function info(raw, p = ".") {
+    const name = canonical(String(raw).toLowerCase().replace(/^\W+/, ""));
+    const entry = table.get(name);
+    if (!entry) return null;
+    const example = MORE[name]?.[0] ?? (entry.args || "");
+    return `📘 *${p}${name}*: ${entry.desc}\n\n*Example:* \`${p}${name}${example ? " " + example : ""}\`\n*Or say:* _Voltage .${name}_\n*Who:* ${whoCan(name)}\n*Group:* ${entry.category}\n*Added:* ${history.added[name] || "recently"}`;
+}
+
+const STOP = new Set(["a", "an", "the", "to", "do", "i", "can", "my", "me", "how", "with", "for", "of", "is", "it", "on", "in", "command", "cmd"]);
+function keywords(query) {
+    return String(query).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w))
+        .map(w => w.length > 3 ? w.replace(/(ing|s)$/, "") : w);
+}
+
+function search(query) {
+    const words = keywords(query);
+    const scored = [...table.values()].map(e => {
+        const text = `${e.desc} ${e.category} ${MORE[e.name]?.[1] || ""}`.toLowerCase().split(/[^a-z0-9]+/);
+        const points = words.map(w => e.name === w ? 5 : e.name.includes(w) ? 3 : text.some(t => t.startsWith(w)) ? 2 : 0);
+        return { ...e, score: points.reduce((a, b) => a + b, 0), hits: points.filter(Boolean).length };
+    });
+    return scored.filter(e => e.score).sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
+// True when a spoken "how do I ..." is clearly about one of the commands, not general chat.
+function about(query) {
+    const [best] = search(query);
+    return Boolean(best) && best.score >= 4 && best.hits * 2 >= keywords(query).length;
+}
+
+// Edit distance, counting two swapped letters as one mistake.
+function distance(a, b) {
+    const rows = [Array.from({ length: b.length + 1 }, (_, i) => i)];
+    for (let i = 1; i <= a.length; i++) {
+        rows[i] = [i];
+        for (let j = 1; j <= b.length; j++) {
+            rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+        }
+    }
+    return rows[a.length][b.length];
+}
+
+function suggest(typed) {
+    if (!/^[a-z]{3,20}$/.test(typed)) return null;
+    const [best] = [...table.keys()].map(name => [name, distance(typed, name)]).sort((a, b) => a[1] - b[1]);
+    return best && best[1] > 0 && best[1] <= (typed.length <= 4 ? 1 : 2) ? best[0] : null;
+}
+
+const changelog = (count = 10) => history.changelog.slice(-count).reverse().map(c => `*${c.date}*\n${c.items}`).join("\n\n");
+const latest = () => history.changelog.at(-1);
+
+const tutorial = p => `👋 *VOLTAGE IN 6 STEPS*
+1. *${p}menu* shows everything. *${p}help schedule* explains one command.
+2. Talk normally: _Voltage what's the weather in Lagos_.
+3. Reply to a photo with *${p}sticker*, or to a sticker with *${p}toimg*.
+4. In groups, try *${p}trivia*, *${p}daily* and *${p}giveaway*.
+5. Owner: _Voltage reply for me_ starts auto-chat, _Voltage stop_ ends it.
+6. Owner: *${p}pause* stops every automatic reply. *${p}health* shows how things are.`;
+
+module.exports = { info, search, about, suggest, changelog, latest, tutorial, whoCan, canonical, table, history };
