@@ -6,15 +6,64 @@ const DIR = path.join(process.cwd(), "database");
 let pool = null;
 let ready = null;
 let queue = Promise.resolve();
+let moved = false;
+
+const TABLE = "CREATE TABLE IF NOT EXISTS voltage_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)";
+
+function connect(url) {
+    const { Pool } = require("pg");
+    const address = new URL(url);
+    // Hosts outside Render's private network need an encrypted connection.
+    const outside = address.hostname.includes(".") && !["127.0.0.1", "localhost"].includes(address.hostname);
+    address.searchParams.delete("sslmode");
+    const made = new Pool({ connectionString: address.href, max: 4, connectionTimeoutMillis: 15000, ...(outside ? { ssl: { rejectUnauthorized: false } } : {}) });
+    made.on("error", e => console.error("[Voltage DB]", e.message));
+    return made;
+}
+
+// Copies everything to the new database once. The marker stops it ever copying over newer data.
+async function move(target, oldUrl) {
+    await target.query(TABLE);
+    if ((await target.query("SELECT 1 FROM voltage_kv WHERE k = $1", ["moved:done"])).rows.length) return;
+    if (!oldUrl) return;
+    const source = connect(oldUrl);
+    try {
+        const rows = (await source.query("SELECT k, v FROM voltage_kv")).rows;
+        for (let at = 0; at < rows.length; at += 200) {
+            const part = rows.slice(at, at + 200);
+            await target.query(
+                "INSERT INTO voltage_kv (k, v) SELECT * FROM unnest($1::text[], $2::text[]) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v",
+                [part.map(r => r.k), part.map(r => r.v)]
+            );
+        }
+        await target.query("INSERT INTO voltage_kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO NOTHING", ["moved:done", new Date().toISOString()]);
+        console.log(`[Voltage] Moved ${rows.length} saved items to the new database.`);
+    } finally {
+        await source.end().catch(() => {});
+    }
+}
 
 function init() {
     if (ready) return ready;
     ready = (async () => {
+        if (process.env.NEW_DATABASE_URL) {
+            let target;
+            try {
+                target = connect(process.env.NEW_DATABASE_URL);
+                await move(target, process.env.DATABASE_URL);
+                pool = target;
+                moved = true;
+                return;
+            } catch (error) {
+                await target?.end().catch(() => {});
+                // Carry on with the old database rather than stop working.
+                console.error("[Voltage DB] New database not usable:", error.message);
+                if (!process.env.DATABASE_URL) throw error;
+            }
+        }
         if (process.env.DATABASE_URL) {
-            const { Pool } = require("pg");
-            pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
-            pool.on("error", e => console.error("[Voltage DB]", e.message));
-            await pool.query("CREATE TABLE IF NOT EXISTS voltage_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+            pool = connect(process.env.DATABASE_URL);
+            await pool.query(TABLE);
         } else {
             await fs.mkdir(DIR, { recursive: true });
             console.log("[Voltage] No DATABASE_URL: data is lost when a Render free service restarts.");
@@ -80,4 +129,4 @@ async function entries() {
     return Promise.all(names.map(async n => [decodeURIComponent(n.slice(0, -5)), await fs.readFile(path.join(DIR, n), "utf8")]));
 }
 
-module.exports = { get, set, del, getJson, setJson, entries };
+module.exports = { get, set, del, getJson, setJson, entries, moved: () => moved };

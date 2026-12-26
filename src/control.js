@@ -65,7 +65,7 @@ async function health() {
     const up = Math.floor(process.uptime() / 60);
     const recent = errors.filter(e => Date.now() - e.at < 3600000).length;
     const left = days(process.env.DB_EXPIRES || "2027-01-21");
-    return `🩺 *HEALTH*\n• Up for ${up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : up + "m"}\n• ${await paused() ? "⏸️ Paused" : "▶️ Running"}\n• AI keys: ${brains.available().join(", ") || "none"}\n• Errors in the last hour: ${recent}\n• Database: ${left > 0 ? `expires in ${left} day(s)` : "past its expiry date"}\n\n*AI calls since restart*\n${usage.report() || "None yet."}`;
+    return `🩺 *HEALTH*\n• Up for ${up >= 60 ? `${Math.floor(up / 60)}h ${up % 60}m` : up + "m"}\n• ${await paused() ? "⏸️ Paused" : "▶️ Running"}\n• AI keys: ${brains.available().join(", ") || "none"}\n• Errors in the last hour: ${recent}\n• Database: ${store.moved() ? "new one, no expiry date" : left > 0 ? `expires in ${left} day(s)` : "past its expiry date"}\n\n*AI calls since restart*\n${usage.report() || "None yet."}`;
 }
 
 async function settings() {

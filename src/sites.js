@@ -1,4 +1,5 @@
 // The public side: short links and the small pages Voltage publishes.
+const crypto = require("crypto");
 const express = require("express");
 const store = require("./store");
 const phone = require("./phone");
@@ -106,6 +107,43 @@ router.post("/api/phone", async (req, res) => {
         return res.send("ok");
     } catch (error) {
         console.error("[Voltage Web]", error.message);
+        return res.status(500).send("Try again shortly.");
+    }
+});
+
+// Safe keeping for VoltPulse, whose own disk is wiped on every restart. Its copies arrive encrypted.
+const allowed = req => {
+    const want = Buffer.from(process.env.VAULT_SECRET || "");
+    const got = Buffer.from(String(req.headers["x-vault-secret"] || ""));
+    return want.length >= 32 && got.length === want.length && crypto.timingSafeEqual(got, want);
+};
+
+router.get("/api/vault/voltpulse", async (req, res) => {
+    if (!allowed(req)) return res.status(401).send("No.");
+    try {
+        const saved = await store.get("vault:voltpulse");
+        return saved ? res.type("application/octet-stream").send(Buffer.from(saved, "base64")) : res.status(404).send("Nothing saved.");
+    } catch (error) {
+        console.error("[Voltage Vault]", error.message);
+        return res.status(500).send("Try again shortly.");
+    }
+});
+
+router.post("/api/vault/voltpulse", express.raw({ type: "application/octet-stream", limit: "20mb" }), async (req, res) => {
+    if (!allowed(req)) return res.status(401).send("No.");
+    if (!Buffer.isBuffer(req.body) || req.body.length < 29) return res.status(400).send("Empty.");
+    try {
+        // Yesterday's copy is kept in case today's is bad.
+        const day = new Date().toISOString().slice(0, 10);
+        const current = await store.get("vault:voltpulse");
+        if (current && await store.get("vault:voltpulse:day") !== day) {
+            await store.set("vault:voltpulse:previous", current);
+            await store.set("vault:voltpulse:day", day);
+        }
+        await store.set("vault:voltpulse", req.body.toString("base64"));
+        return res.send("ok");
+    } catch (error) {
+        console.error("[Voltage Vault]", error.message);
         return res.status(500).send("Try again shortly.");
     }
 });
