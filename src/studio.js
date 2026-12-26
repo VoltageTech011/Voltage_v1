@@ -5,12 +5,13 @@ const os = require("os");
 const path = require("path");
 const store = require("./store");
 const sites = require("./sites");
+const phone = require("./phone");
 const { visit } = require("./netsafe");
 const { parseDate, OFFSET, MONTHS } = require("./when");
 
 const NAMES = ["render", "git", "hook", "downalert", "fix", "q", "pick", "countdown", "wrapped",
-    "handle", "handles", "niche", "stats", "ideas", "tracker", "where"];
-const OWNER = new Set(["render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "tracker", "where"]);
+    "handle", "handles", "niche", "stats", "ideas", "phonelocate", "phonelink"];
+const OWNER = new Set(["render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
 const { update } = sites;
 const FOOT = "Powered by Thereal_VoltageLord";
 const cut = (t, n = 3000) => String(t).length > n ? String(t).slice(0, n) + "\n…(cut)" : String(t);
@@ -288,31 +289,6 @@ async function ideas(topic) {
     return answer || "The AI is busy. Try again shortly.";
 }
 
-/* ---------- phone tracker (VoltPulse) ---------- */
-const trackerBase = () => (process.env.TRACKER_URL || "https://voltpulse-xroo.onrender.com").replace(/\/$/, "");
-
-async function setTracker(arg, p) {
-    if (arg === "remove") { await store.del("tracker"); return "Tracker unlinked."; }
-    let url;
-    try { url = new URL(arg.trim()); } catch {}
-    const token = url?.searchParams.get("t");
-    if (!url || url.origin !== trackerBase() || !token) return `Open VoltPulse (${trackerBase()}), pick your phone, make a share link with the longest time, and send:\n${p}tracker <that link>\n\n${p}tracker remove unlinks it.`;
-    await store.set("tracker", token);
-    return "📍 Tracker linked. Delete your message with the link, then try " + p + "where. Share links expire after 30 days at most.";
-}
-
-async function where() {
-    const token = await store.get("tracker");
-    if (!token) return "Link your tracker first with .tracker";
-    const response = await fetch(`${trackerBase()}/api/last?t=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(70000) });
-    if (response.status === 401) return "That share link has expired. Make a new one in VoltPulse.";
-    if (!response.ok) return "The tracker isn't answering. Try again in a minute.";
-    const { last } = await response.json();
-    if (!last) return "The tracker hasn't received a location yet.";
-    const ago = Math.max(0, Math.round((Date.now() - last.ts) / 60000));
-    return `📍 *Your phone*\n${ago < 2 ? "Just now" : ago < 120 ? `${ago} minutes ago` : `${Math.round(ago / 60)} hours ago`}${Number.isFinite(last.batt) ? `\n🔋 ${Math.round(last.batt)}%${last.chg ? " (charging)" : ""}` : ""}${last.acc ? `\nWithin about ${Math.round(last.acc)}m` : ""}\nhttps://maps.google.com/?q=${Number(last.lat)},${Number(last.lng)}`;
-}
-
 /* ---------- small and fun ---------- */
 const escape = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const FONT = path.join(__dirname, "../fonts/DejaVuSans-Bold.ttf");
@@ -414,8 +390,8 @@ async function run(name, ctx) {
     if (name === "render") return secret(await render(arg, p));
     if (name === "git") return secret(await git(arg, p));
     if (name === "hook") return secret(await hook(arg, p));
-    if (name === "tracker") return secret(await setTracker(arg, p));
-    if (name === "where") return secret(await where());
+    if (name === "phonelink") return secret(await phone.link(arg, p));
+    if (name === "phonelocate") return secret(await phone.locate(p));
     if (name === "downalert") return reply(await downalert(arg, p));
     if (name === "countdown") return reply(await countdown(arg, jid, p));
     if (name === "wrapped") return reply(await wrapped());

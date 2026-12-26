@@ -218,8 +218,8 @@
   "niche": "2026-12-26",
   "stats": "2026-12-26",
   "ideas": "2026-12-26",
-  "tracker": "2026-12-26",
-  "where": "2026-12-26"
+  "phonelocate": "2026-12-26",
+  "phonelink": "2026-12-26"
  },
  "changelog": [
   {
@@ -253,6 +253,10 @@
   {
    "date": "2026-12-26",
    "items": "Dev remote (Render, GitHub, webhooks, down alerts, error fixer), your handles with stats and post ideas, phone tracker lookup, quote and spinner stickers, countdowns and wrapped."
+  },
+  {
+   "date": "2026-12-26",
+   "items": "Phone tracker linked: .phonelocate and 'Voltage where am I' give your street address, and the SOS button alerts you here."
   }
  ]
 }

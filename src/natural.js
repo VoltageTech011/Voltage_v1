@@ -6,7 +6,7 @@ const helpdesk = require("./helpdesk");
 const { parseWhen } = require("./when");
 // Listed here so this file doesn't pull in the AI modules.
 const SOCIAL = ["tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch",
-    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "render", "git", "hook", "downalert", "fix", "q", "pick", "countdown", "wrapped", "handle", "handles", "niche", "stats", "ideas", "tracker", "where", "setmode", "shorturl", "currency", "crypto", "qrcode", "npmsearch",
+    "unwatch", "watching", "autotyping", "find", "changelog", "new", "tutorial", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete", "pdf", "merge", "split", "compress", "qr", "fx", "wa", "cv", "short", "links", "page", "pages", "delpage", "monitor", "form", "forms", "fill", "results", "render", "git", "hook", "downalert", "fix", "q", "pick", "countdown", "wrapped", "handle", "handles", "niche", "stats", "ideas", "tracker", "where", "phonelocate", "phonelink", "setmode", "shorturl", "currency", "crypto", "qrcode", "npmsearch",
     "encrypt", "decrypt", "passgen", "passwordcheck", "hashfile", "fileinfo", "metaclean", "hash", "uuid", "wiki", "news", "movie", "anime", "lyrics", "ip", "dns", "whois", "defineurl",
     "github", "repo", "githubuser", "npm", "npmview", "json", "base64", "regex", "html", "js", "api", "http", "uptime", "expandurl", "logs", "diagnostics", "sessions", "logout", "blocklist", "tsticker", "addsticker", "stickers", "clearstickers", "toimg", "tomp3", "usage", "backup", "restore", "dmwelcome", "rage", "calm", "introduce", "members", "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
@@ -25,7 +25,6 @@ const NAMES_OF = { analyse: "analyze", summarise: "summarize", stats: "status", 
 
 // Whole-message phrasings only, so ordinary chat is never mistaken for a command.
 const RULES = [
-    [/^where(?:'?s| is| dey) my phone$|^find my phone$/, () => "where"],
     [/^(?:what are |show )?my (?:handles|socials)$/, () => "handles"],
     [/^(?:check |show )?my (tiktok|github|x|twitter|instagram|youtube) (?:stats|analytics)$/, m => "stats " + m[1]],
     [/^(?:suggest|give me) (?:some )?(?:content|post|video)(?: ideas)?(?: (?:for|about) (.{2,60}))?$/, m => "ideas " + (m[1] || "")],
@@ -100,6 +99,7 @@ function worded(body, owner) {
     if ((m = /^say (.+)$/is.exec(body))) return "say " + m[1];
     if ((m = /^(?:(?:send (?:me )?)?(?:a )?(?:voice ?note|vn)|(?:reply|answer|talk) (?:me )?(?:with|in) (?:a )?(?:voice|vn)(?: ?note)?)[\s:,]+(.+)$/is.exec(body))) return "vn " + m[1];
     if (!owner) return null;
+    if (/^(?:where am i(?: now| right now)?|where i dey|where(?:'?s| is| dey) my phone|(?:find|locate|track) my phone|my location)\s*[?!.]*$/i.test(body)) return "phonelocate";
     if (/^(?:go |enter )?(?:rage|insult|savage) mode(?: on)?$/i.test(body)) return "rage on";
     if (/^(?:calm down|chill|rage mode off)$/i.test(body)) return "calm";
     if ((m = /^(?:(?:insult|destroy|violate|finish) (.+)|roast (.+?) (?:very )?(?:deeply|deep|hard|badly|savagely|well well)|roast ((?:this|that) (?:nigga|guy|boy|girl|person|fool|one).*))$/i.exec(body))) {

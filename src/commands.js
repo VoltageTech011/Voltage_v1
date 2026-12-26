@@ -5,7 +5,7 @@ const webtools = require("./webtools");
 const devtools = require("./devtools");
 const studio = require("./studio");
 // Other names people expect for commands that already exist.
-const SHORTCUTS = { shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
+const SHORTCUTS = { where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
 const helpdesk = require("./helpdesk");
 const chatbot = require("./chatbot");
 const media = require("./media");

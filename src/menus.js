@@ -83,7 +83,7 @@ const CATEGORIES = [
     ["REMOTE", "Dev Remote", [
         ["render", "list", "Your servers"], ["git", "files", "Your code"], ["hook", "new", "Webhook to chat"], ["downalert", "link", "Site down alert"], ["fix", "", "Explain an error"]]],
     ["CREATOR", "Creator", [
-        ["handles", "", "My links"], ["handle", "app name", "Save a handle"], ["stats", "tiktok", "Analytics"], ["ideas", "topic", "Post ideas"], ["niche", "text", "What I post"], ["where", "", "Find my phone"], ["tracker", "link", "Link tracker"]]],
+        ["handles", "", "My links"], ["handle", "app name", "Save a handle"], ["stats", "tiktok", "Analytics"], ["ideas", "topic", "Post ideas"], ["niche", "text", "What I post"], ["phonelocate", "", "Where am I"], ["phonelink", "key", "Link my phone"]]],
     ["EXTRAS", "Extras", [
         ["q", "", "Quote sticker"], ["pick", "a, b", "Let it spin"], ["countdown", "a|date", "Days left"], ["wrapped", "", "Month recap"]]],
     ["GAMES", "Games", [

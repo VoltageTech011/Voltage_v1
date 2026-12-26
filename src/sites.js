@@ -1,6 +1,7 @@
 // The public side: short links and the small pages Voltage publishes.
 const express = require("express");
 const store = require("./store");
+const phone = require("./phone");
 
 const router = express.Router();
 const escape = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -77,6 +78,32 @@ router.post("/h/:id", express.text({ type: req => !/json/.test(req.headers["cont
             return true;
         });
         return res.status(taken ? 200 : 429).send(taken ? "ok" : "Too many waiting.");
+    } catch (error) {
+        console.error("[Voltage Web]", error.message);
+        return res.status(500).send("Try again shortly.");
+    }
+});
+
+// The phone tracker passes on positions for the one phone linked with .phonelink.
+router.get("/api/phone/linked", async (req, res) => {
+    try {
+        return res.json({ linked: await phone.linked(String(req.query.h || "")) });
+    } catch (error) {
+        console.error("[Voltage Web]", error.message);
+        return res.status(500).json({ linked: false });
+    }
+});
+
+router.post("/api/phone", async (req, res) => {
+    try {
+        const key = String(req.headers["x-device-key"] || "");
+        if (!await phone.receive(key, req.body)) return res.status(401).send("Not linked.");
+        if (req.body?.sos === true) {
+            await update("hookqueue", [], waiting => {
+                if (waiting.length < 20) waiting.push({ id: Date.now() + ":sos", label: "🆘 SOS from your phone", body: "SOS was pressed. Send .phonelocate for the location." });
+            });
+        }
+        return res.send("ok");
     } catch (error) {
         console.error("[Voltage Web]", error.message);
         return res.status(500).send("Try again shortly.");

@@ -5,7 +5,7 @@ const menus = require("./menus");
 const moderation = require("./moderation");
 
 const history = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/history.json"), "utf8"));
-const ALIASES = { shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
+const ALIASES = { where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
 const canonical = name => ALIASES[name] || name;
 
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
@@ -14,7 +14,7 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
-    "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "tracker", "where"]);
+    "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
 
@@ -53,7 +53,7 @@ const MORE = {
     hook: ["new GitHub", "webhook notification receive"], downalert: ["mysite.com", "website down monitor alert"],
     fix: ["(reply to an error)", "bug error debug solve"], handle: ["tiktok yourname", "set social username"],
     handles: ["", "socials tiktok twitter links"], stats: ["tiktok (reply to screenshot)", "analytics followers growth"],
-    ideas: ["tiktok", "content post suggest"], where: ["", "phone location tracker find"], tracker: ["(share link)", "link phone tracker"],
+    ideas: ["tiktok", "content post suggest"], phonelocate: ["", "where am i phone location address find track"], phonelink: ["vp_your_device_key", "link phone tracker"],
     q: ["(reply to a message)", "quote sticker"], pick: ["rice, beans or shawarma", "choose decide spin wheel random"],
     countdown: ["Exam | 14 May", "days left until date"], wrapped: ["", "monthly recap summary"],
     rage: ["(reply to someone)", "insult roast hard"], roast: ["@user", "joke tease"], tagall: ["meeting now", "mention everyone"],
