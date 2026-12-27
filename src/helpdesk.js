@@ -5,7 +5,7 @@ const menus = require("./menus");
 const moderation = require("./moderation");
 
 const history = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/history.json"), "utf8"));
-const ALIASES = { where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
+const ALIASES = { image: "imagine", img: "imagine", gen: "imagine", mystatus: "poststatus", where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
 const canonical = name => ALIASES[name] || name;
 
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
@@ -14,12 +14,18 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
+    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo",
     "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
-const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats"]);
+const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats", "requests", "approve", "gcpp", "addmode", "hidetag"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
 
 // Example and the other words people use when looking for it.
 const MORE = {
+    imagine: ["a lion wearing a crown", "generate image picture draw art photo"], setpp: ["(reply to a photo)", "profile picture dp"],
+    getpp: ["@user", "profile picture dp"], poststatus: ["good morning", "upload status story post"], save: ["(reply to a status)", "download status story"],
+    statuses: ["", "view status story list"], anticall: ["on", "block reject calls"], autoreact: ["on", "emoji reaction automatic"],
+    hidetag: ["meeting at 8", "tag everyone silent mention"], joingc: ["https://chat.whatsapp.com/...", "join group link"],
+    requests: ["", "pending join approval"], check: ["2348012345678", "number on whatsapp exists"], channel: ["create Voltage News", "newsletter follow"],
     help: ["schedule", "explain command"], find: ["group", "search commands"], disable: ["rage", "turn off command"],
     enable: ["rage", "turn on command"], permit: ["joke admins", "restrict permission who can"], pause: ["", "stop everything quiet emergency"],
     delete: ["(reply to my message)", "remove unsend"], schedule: ["8pm Daniel good evening", "send message later time remind someone"],

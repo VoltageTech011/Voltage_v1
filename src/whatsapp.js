@@ -86,6 +86,11 @@ class VoltageWhatsApp {
                 saveCreds().catch(e => console.error("[Voltage] Session save failed:", e.message));
             });
 
+            sock.ev.on("call", (calls) => {
+                commands.handleCalls(sock, calls)
+                    .catch(e => console.error("[Voltage] Call handling failed:", e.message));
+            });
+
             sock.ev.on("group-participants.update", (event) => {
                 commands.handleParticipants(sock, event)
                     .catch(e => console.error("[Voltage] Welcome failed:", e.message));

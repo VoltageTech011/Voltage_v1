@@ -7,7 +7,7 @@ const CATEGORIES = [
         ["owner", "", "My brother"], ["whoami", "", "Your ID"]]],
     ["AI", "Intelligence", [
         ["voltage", "text", "Ask Voltage"], ["analyze", "", "Read a photo"], ["ocr", "", "Get the text"],
-        ["summarize", "", "Shorten a file"], ["transcribe", "", "Voice to text"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"]]],
+        ["summarize", "", "Shorten a file"], ["transcribe", "", "Voice to text"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"], ["imagine", "text", "Make a picture"]]],
     ["SAFETY", "Safety", [
         ["checklink", "link", "Scam check"], ["scan", "", "Virus scan"],
         ["privacy", "", "Your data"], ["permissions", "", "Who can what"]]],
@@ -86,6 +86,15 @@ const CATEGORIES = [
         ["handles", "", "My links"], ["handle", "app name", "Save a handle"], ["stats", "tiktok", "Analytics"], ["ideas", "topic", "Post ideas"], ["niche", "text", "What I post"], ["phonelocate", "", "Where am I"], ["phonelink", "key", "Link my phone"]]],
     ["EXTRAS", "Extras", [
         ["q", "", "Quote sticker"], ["pick", "a, b", "Let it spin"], ["countdown", "a|date", "Days left"], ["wrapped", "", "Month recap"]]],
+    ["PROFILE", "My WhatsApp", [
+        ["setpp", "", "Profile photo"], ["setbio", "text", "Change bio"], ["setname", "text", "Change name"], ["getpp", "@user", "See a photo"],
+        ["check", "number", "On WhatsApp?"], ["lastseen", "nobody", "Last seen"], ["ppprivacy", "contacts", "Photo privacy"], ["readreceipts", "off", "Blue ticks"]]],
+    ["STATUS", "Status & Calls", [
+        ["poststatus", "text", "Post a status"], ["statuses", "", "Recent statuses"], ["save", "1", "Save a status"],
+        ["channel", "", "Channels"], ["anticall", "on/off", "Reject calls"], ["autoreact", "on/off", "React to chats"]]],
+    ["GROUPPLUS", "Group Extras", [
+        ["requests", "", "Join requests"], ["approve", "all", "Let them in"], ["joingc", "link", "Join a group"], ["linkinfo", "link", "Preview a group"],
+        ["gcpp", "", "Group photo"], ["addmode", "admins", "Who can add"], ["hidetag", "text", "Silent tag all"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -101,7 +110,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", PROFILE: "🪪", STATUS: "📸", GROUPPLUS: "🧩", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {

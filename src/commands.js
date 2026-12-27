@@ -5,7 +5,7 @@ const webtools = require("./webtools");
 const devtools = require("./devtools");
 const studio = require("./studio");
 // Other names people expect for commands that already exist.
-const SHORTCUTS = { where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
+const SHORTCUTS = { image: "imagine", img: "imagine", gen: "imagine", generate: "imagine", mystatus: "poststatus", where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
 const helpdesk = require("./helpdesk");
 const chatbot = require("./chatbot");
 const media = require("./media");
@@ -30,6 +30,7 @@ const { chat } = require("./brain");
 const menus = require("./menus");
 const { ping } = require("./ping");
 const extras = require("./extras");
+const wa = require("./wa");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
 let savedPrefix = null;
@@ -87,7 +88,8 @@ const groupKey = jid => "group:" + jid;
 async function handleMessage(sock, message, baileys, forced) {
     const jid = message.key?.remoteJid;
     const content = unwrap(message.message);
-    if (!jid || !content || jid === "status@broadcast" || jid.endsWith("@newsletter")) return;
+    if (jid === "status@broadcast") return void (content && wa.noteStatus(message));
+    if (!jid || !content || jid.endsWith("@newsletter")) return;
     if (!forced && sent.has(message.key.id)) return;
     const age = Date.now() / 1000 - Number(message.messageTimestamp || 0);
     if (!forced && age > 60) return;
@@ -170,6 +172,12 @@ async function handleMessage(sock, message, baileys, forced) {
             const notice = await afk.ping(jid, message.pushName);
             if (notice) await send(sock, jid, { text: notice }, { quoted: message });
         }
+    }
+
+    if (!forced && real && !message.key.fromMe && !blocked) {
+        if (!isGroup) wa.remember(senderIds);
+        // A reaction must never stop the message from being answered.
+        wa.autoreact({ sock, message, jid, text, isGroup, send }).catch(error => console.error("[Voltage React]", error.message));
     }
 
     if (!forced && real && !isGroup) {
@@ -480,6 +488,20 @@ async function handleMessage(sock, message, baileys, forced) {
                 toSelf: value => alert(value)
             });
         }
+        if (wa.NAMES.includes(name)) {
+            const info = content.extendedTextMessage?.contextInfo;
+            const self = bare(sock.user?.id);
+            return void await wa.run(name, {
+                sock, jid, p, owner, isGroup, reply, loadGroup, senderIsAdmin, botIsAdmin, get: attachment,
+                context: info, quotedMessage: info?.quotedMessage, key: message.key, footer: FOOTER,
+                who: owner ? "owner" : bare(sender), arg: typed(),
+                quoted: textOf(quotedContent()).replace(FOOTER, "").trim(),
+                ownChat: !isGroup && mine.includes(bare(jid)),
+                send: (value, extra = {}) => send(sock, extra.to || jid, value, extra.to ? extra.options : { quoted: message }, extra.raw),
+                toSelf: value => send(sock, self, value),
+                download: (key, item) => baileys.downloadMediaMessage({ key, message: item }, "buffer", {})
+            });
+        }
         if (name === "checklink") {
             const found = `${typed()} ${textOf(quotedContent())}`.match(/(https?:\/\/\S+|(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?)/i);
             if (!found) return reply(`Use ${p}checklink example.com, or reply to a message with a link`);
@@ -600,28 +622,34 @@ async function handleMessage(sock, message, baileys, forced) {
                 return reply(`Restored ${await backup.restore(got.file)} records.`);
             }
             case "sticker": {
-                const quoted = unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage);
+                const info = content.extendedTextMessage?.contextInfo;
+                const listed = owner ? wa.numbered(arg.trim()) : null;
+                const quoted = listed ? listed.content : unwrap(info?.quotedMessage);
                 const source = content.imageMessage || content.videoMessage ? content : quoted;
+                // A sticker from someone's status comes to your own chat, not into theirs.
+                const private_ = owner && (listed || (message.key.fromMe && info?.remoteJid === "status@broadcast"));
+                const chat_ = private_ ? bare(sock.user?.id) : jid;
+                const deliver = value => send(sock, chat_, value);
                 const item = source?.imageMessage || source?.videoMessage;
                 if (!item) return reply("Send or reply to a photo or short video.");
                 if (item.viewOnce) return reply("I don't copy view-once media.");
                 if (Number(item.fileLength || 0) > 15 * 1024 * 1024) return reply("That file is too big. Keep it under 15 MB.");
-                const file = await baileys.downloadMediaMessage({ key: message.key, message: source }, "buffer", {});
+                const file = await baileys.downloadMediaMessage({ key: listed ? listed.key : message.key, message: source }, "buffer", {});
                 if (source.imageMessage) {
                     const webp = await require("sharp")(file)
                         .resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
                         .webp().toBuffer();
-                    return send(sock, jid, { sticker: brand(webp) });
+                    return deliver({ sticker: brand(webp) });
                 }
                 const made = await media.videoSticker(file);
                 try {
                     const sticker = { sticker: brand(made.webp), isAnimated: true };
-                    if (!made.sound) return await send(sock, jid, sticker);
+                    if (!made.sound) return await deliver(sticker);
                     try {
-                        return await send(sock, jid, { ...sticker, sound: { url: made.sound } });
+                        return await deliver({ ...sticker, sound: { url: made.sound } });
                     } catch (error) {
                         console.error("[Voltage] Sticker sound failed:", error.message);
-                        await send(sock, jid, sticker);
+                        await deliver(sticker);
                         return reply("Sent without sound. WhatsApp didn't accept the audio here.");
                     }
                 } finally {
@@ -664,6 +692,7 @@ async function handleMessage(sock, message, baileys, forced) {
     }
 }
 
+const handleCalls = async (sock, calls) => await control.paused() ? undefined : wa.onCall(sock, calls, send);
 const handleParticipants = async (sock, event) => await control.paused() ? undefined : moderation.participants(sock, event, send);
 
 // The backup holds private data, so it only ever goes to your own chat.
@@ -715,4 +744,4 @@ async function sendDueReminders(sock) {
     }
 }
 
-module.exports = { handleMessage, handleParticipants, sendDueReminders };
+module.exports = { handleMessage, handleParticipants, handleCalls, sendDueReminders };

@@ -219,7 +219,29 @@
   "stats": "2026-12-26",
   "ideas": "2026-12-26",
   "phonelocate": "2026-12-26",
-  "phonelink": "2026-12-26"
+  "phonelink": "2026-12-26",
+  "imagine": "2026-12-27",
+  "setpp": "2026-12-27",
+  "setbio": "2026-12-27",
+  "setname": "2026-12-27",
+  "getpp": "2026-12-27",
+  "check": "2026-12-27",
+  "lastseen": "2026-12-27",
+  "ppprivacy": "2026-12-27",
+  "readreceipts": "2026-12-27",
+  "poststatus": "2026-12-27",
+  "statuses": "2026-12-27",
+  "save": "2026-12-27",
+  "channel": "2026-12-27",
+  "anticall": "2026-12-27",
+  "autoreact": "2026-12-27",
+  "requests": "2026-12-27",
+  "approve": "2026-12-27",
+  "joingc": "2026-12-27",
+  "linkinfo": "2026-12-27",
+  "gcpp": "2026-12-27",
+  "addmode": "2026-12-27",
+  "hidetag": "2026-12-27"
  },
  "changelog": [
   {
@@ -257,6 +279,10 @@
   {
    "date": "2026-12-26",
    "items": "Phone tracker linked: .phonelocate and 'Voltage where am I' give your street address, and the SOS button alerts you here."
+  },
+  {
+   "date": "2026-12-27",
+   "items": "Profile and privacy controls, post and save statuses, stickers from statuses, channels, anticall, autoreact, group extras and picture generation."
   }
  ]
 }
