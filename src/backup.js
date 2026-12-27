@@ -2,7 +2,7 @@
 const store = require("./store");
 
 // Sticker files are left out to keep the backup small.
-const secret = key => key.startsWith("auth") || key.startsWith("sticker") || key.startsWith("vault:") || key.startsWith("moved:") || key.startsWith("file:") || key === "files" || key.startsWith("mystyle:");
+const secret = key => key.startsWith("auth") || key.startsWith("sticker") || key.startsWith("vault:") || key.startsWith("moved:") || key.startsWith("file:") || key === "files" || key.startsWith("mystyle:") || key.startsWith("chatlog:");
 
 async function make() {
     const data = {};

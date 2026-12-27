@@ -7,6 +7,8 @@ const voice = require("./voice");
 const stickers = require("./stickers");
 const { fromText } = require("./sticker");
 const rage = require("./rage");
+const memory = require("./memory");
+const knowledge = require("./knowledge");
 
 const WORD = /\bvoltage\b/i;
 const START = /^voltage\b/i;
@@ -25,6 +27,7 @@ const AI_MAY_RUN = new Set(AI_COMMANDS);
 const usage = new Map();
 let enabled = null;
 let voiced = null;
+const upset = new Map(); // chat -> when the owner was last told
 const joined = new Map(); // group -> last time Voltage jumped in on its own
 const voiceChats = async () => (voiced ||= new Set(await store.getJson("voicechats", [])));
 
@@ -35,6 +38,8 @@ function remember(jid, line) {
     transcripts.delete(jid);
     transcripts.set(jid, log);
     if (transcripts.size > 200) transcripts.delete(transcripts.keys().next().value);
+    memory.keep(jid, log);
+    memory.learn(jid, line.slice(0, 250)).catch(e => console.error("[Voltage Memory]", e.message));
 }
 
 function tooFast(jid) {
@@ -47,7 +52,7 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run }) {
+async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run }) {
     if (!text) return false;
     const set = await chats();
     const spoken = await voiceChats();
@@ -76,6 +81,7 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
     let called = on
         ? WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
         : (START.test(text) || MENTION.test(text)) && (owner || mode === "public");
+    await memory.restore(jid, transcripts);
     const name = owner ? "Voltage Lord" : speaker.name;
     const past = transcripts.get(jid) || [];
     const line = `${name}${quoted ? ` (replying to ${quoted.name}: "${quoted.text.slice(0, 60)}")` : ""}: ${text}`;
@@ -94,13 +100,21 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
             extra = "\n(Nobody called you. Add one short, fun line only if it really fits. Otherwise reply exactly SKIP.)";
         }
     }
+    // Someone sounding low in a chat it's handling: Voltage Lord should know.
+    if (on && !owner && !isGroup && SERIOUS.test(text) && alert && Date.now() - (upset.get(jid) || 0) > 3600000) {
+        upset.set(jid, Date.now());
+        if (upset.size > 500) upset.clear();
+        await alert(`🫂 *${speaker.name}* sounds upset or has bad news:\n"${text.slice(0, 200)}"\nYou may want to reply yourself.`);
+    }
     if (!called) return false;
     if (tooFast(jid)) return true;
 
     try {
         let answer = await chat({
             key: jid, question: line + extra, isOwner: owner, name: speaker?.name,
-            about: owner ? await contacts.mentionedIn(text) : speaker.about,
+            about: [owner ? await contacts.mentionedIn(text) : speaker.about,
+                await memory.summary(jid).then(m => m && "Earlier in this chat: " + m),
+                await knowledge.relevant(text, owner, 700).then(n => n && "Voltage Lord's notes: " + n)].filter(Boolean).join("\n"),
             chatMode: true, transcript: past, commands: Boolean(run) && !extra, group: isGroup,
             notes: !owner && speaker.known, rage: !owner && rage.active(jid),
             stickers: sendSticker && !spoken.has(jid) ? await stickers.moods() : undefined
@@ -149,4 +163,4 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
 
 const isOn = async jid => (await chats()).has(jid);
 
-module.exports = { handle, isOn };
+module.exports = { transcripts, handle, isOn };

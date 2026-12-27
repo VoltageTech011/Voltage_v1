@@ -99,6 +99,7 @@ const RULES = [
 function worded(body, owner) {
     let m;
     if ((m = /^say (.+)$/is.exec(body))) return "say " + m[1];
+    if (owner && (m = /^(?:send )?(?:a )?(?:voice ?note|vn) (?:to|for) (?!me\b)(.+)$/is.exec(body))) return "vnto " + m[1];
     if ((m = /^(?:(?:send (?:me )?)?(?:a )?(?:voice ?note|vn)|(?:reply|answer|talk) (?:me )?(?:with|in) (?:a )?(?:voice|vn)(?: ?note)?)[\s:,]+(.+)$/is.exec(body))) return "vn " + m[1];
     // "Voltage write a leave letter" or "Voltage code a calculator" comes back as a file.
     if (!/^(?:write (?:down|to)\b|(?:write|draft|make|create)(?: me)?(?: an?| my)? (?:cv|resume)\b|(?:make|create) (?:a )?(?:new )?(?:group|gc)\b)/i.test(body)) {
@@ -107,6 +108,9 @@ function worded(body, owner) {
         if ((m = /^(?:write|draft|compose)(?: me)?(?: an?| the| some)? (.{3,})$/is.exec(body))) return "write " + m[1];
     }
     if (!owner) return null;
+    if ((m = /^(?:video )?call (?!me\b|it\b|this\b|that\b)(.{2,60}?)(?: for me)?[.!]*$/i.exec(body))) return `call ${/^video/i.test(body) ? "video " : ""}${m[1]}`;
+    if ((m = /^(?:send )?(?:a )?(?:voice ?note|vn) (?:to|for) (.+)$/is.exec(body)) || (m = /^send (.+?) a (?:voice ?note|vn)(?: saying| that)? (.+)$/is.exec(body))) return "vnto " + [m[1], m[2]].filter(Boolean).join(" ");
+    if (/^(?!never ?mind)(?:from now on|never|always|don'?t (?:say|talk|call|use|reply|send|type)|stop (?:saying|calling|using|typing))\b.{4,}/i.test(body)) return "learn " + body;
     if (/^(?:where am i(?: now| right now)?|where i dey|where(?:'?s| is| dey) my phone|(?:find|locate|track) my phone|my location)\s*[?!.]*$/i.test(body)) return "phonelocate";
     if (/^(?:go |enter )?(?:rage|insult|savage) mode(?: on)?$/i.test(body)) return "rage on";
     if (/^(?:calm down|chill|rage mode off)$/i.test(body)) return "calm";

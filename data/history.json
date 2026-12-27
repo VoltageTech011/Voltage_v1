@@ -247,7 +247,19 @@
   "tourl": "2026-12-27",
   "device": "2026-12-27",
   "awake": "2026-12-27",
-  "mystyle": "2026-12-27"
+  "mystyle": "2026-12-27",
+  "search": "2026-12-27",
+  "think": "2026-12-27",
+  "look": "2026-12-27",
+  "learn": "2026-12-27",
+  "learnt": "2026-12-27",
+  "teach": "2026-12-27",
+  "kb": "2026-12-27",
+  "memory": "2026-12-27",
+  "task": "2026-12-27",
+  "call": "2026-12-27",
+  "vnto": "2026-12-27",
+  "book": "2026-12-27"
  },
  "changelog": [
   {
@@ -301,6 +313,10 @@
   {
    "date": "2026-12-27",
    "items": "Stays awake 6am to midnight, learns your typing style for auto-replies, and gives a live link for web pages it codes."
+  },
+  {
+   "date": "2026-12-27",
+   "items": "Live web answers, deep thinking, reading any file, long memory, learning your rules and notes, multi-step tasks, mood alerts, your saved contacts, call links and voice notes by name."
   }
  ]
 }

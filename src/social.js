@@ -41,7 +41,12 @@ async function person(text) {
             else if (key.length === length) found.push(c);
         }
     }
-    if (!found.length) return { error: `I don't know "${text.split(" ")[0]}" yet. Introduce them or use their number.` };
+    if (!found.length) {
+        const saved = await require("./book").match(text);
+        if (saved.found.length === 1) return { jid: saved.found[0].jid, label: saved.found[0].name, rest: saved.rest };
+        if (saved.found.length > 1) return { error: `More than one match: ${saved.found.slice(0, 8).map(f => f.name).join(", ")}. Use the full name or number.` };
+        return { error: `I don't know "${text.split(" ")[0]}" yet. Introduce them or use their number.` };
+    }
     if (found.length > 1) return { error: `More than one match: ${found.map(c => c.name).join(", ")}. Use their name or number.` };
     const c = found[0];
     return { jid: c.ids.find(id => id.endsWith("@s.whatsapp.net")) || c.ids[0], label: c.name, rest: text.slice(length).replace(/^[\s,]+/, "") };

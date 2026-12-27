@@ -32,6 +32,7 @@ const { ping } = require("./ping");
 const extras = require("./extras");
 const wa = require("./wa");
 const maker = require("./maker");
+const smart = require("./smart");
 const style = require("./style");
 const files = require("./files");
 const sites = require("./sites");
@@ -290,8 +291,13 @@ async function handleMessage(sock, message, baileys, forced) {
             const theirs = mine.includes(bare(context.participant));
             quoted = { name: theirs ? "Voltage/Voltage Lord" : (await members.identity([context.participant])).name, text: quotedText };
         }
+        const replied = unwrap(context?.quotedMessage);
+        const asked = /^(?:hey |yo )?voltage\b[\s,:]*((?:what|explain|analy[sz]e|summari[sz]e|read|check|solve|fix|translate|describe|who|is this)\b.*)$/is.exec(text);
+        if (!forced && asked && allowed && (replied?.imageMessage || replied?.videoMessage || replied?.audioMessage || replied?.documentMessage)) {
+            return handleMessage(sock, message, baileys, `${p}look ${asked[1]}`);
+        }
         await chatbot.handle({
-            jid, text, owner, tagged, isGroup, quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
+            jid, text, owner, tagged, alert, isGroup, quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
             speaker: owner ? null : await members.identity(senderIds, message.pushName),
             reply: value => send(sock, jid, { text: value }, { quoted: message }),
             speak: audio => send(sock, jid, { audio, mimetype: "audio/ogg; codecs=opus", ptt: true }, { quoted: message }, true),
@@ -505,6 +511,16 @@ async function handleMessage(sock, message, baileys, forced) {
                 await reply(`🌐 *Live:* ${sites.base()}${page.path}\n\nAnyone with the link can open it. Remove it with ${p}tourl del ${page.id}`);
             }
             return;
+        }
+        if (smart.NAMES.includes(name)) {
+            const self = bare(sock.user?.id);
+            return void await smart.run(name, {
+                sock, jid, p, owner, reply, get: attachment, arg: typed(), who: owner ? "owner" : bare(sender),
+                quoted: textOf(quotedContent()).replace(FOOTER, "").trim(), ownChat: !isGroup && mine.includes(bare(jid)),
+                transcripts: chatbot.transcripts,
+                send: (value, extra = {}) => send(sock, extra.to || jid, value, extra.to ? undefined : { quoted: message }, extra.raw),
+                toSelf: value => send(sock, self, value)
+            });
         }
         if (wa.NAMES.includes(name)) {
             const info = content.extendedTextMessage?.contextInfo;

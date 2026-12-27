@@ -14,7 +14,7 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
-    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo", "tourl", "awake", "mystyle",
+    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo", "tourl", "learn", "learnt", "teach", "kb", "memory", "task", "call", "vnto", "book", "awake", "mystyle",
     "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats", "requests", "approve", "gcpp", "addmode", "hidetag"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
@@ -29,6 +29,8 @@ const MORE = {
     code: ["a python calculator", "program script file copy"], write: ["a leave letter to my manager", "essay letter document file copy"],
     tourl: ["(reply to a photo)", "image upload link url host"], device: ["(reply to a message)", "android ios iphone pc phone type"],
     awake: ["day", "stay online sleep keep alive"], mystyle: ["", "writing style learn sound like me"],
+    search: ["dollar to naira today", "live web news price latest"], think: ["a hard maths question", "reason carefully"], look: ["(reply to a file)", "read pdf video voice screenshot error fix"],
+    call: ["Daniel", "phone voice video link"], vnto: ["Mum I'm on my way", "voice note send"], teach: ["(reply to a PDF)", "knowledge notes save"], book: ["sync", "contacts saved names"],
     help: ["schedule", "explain command"], find: ["group", "search commands"], disable: ["rage", "turn off command"],
     enable: ["rage", "turn on command"], permit: ["joke admins", "restrict permission who can"], pause: ["", "stop everything quiet emergency"],
     delete: ["(reply to my message)", "remove unsend"], schedule: ["8pm Daniel good evening", "send message later time remind someone"],

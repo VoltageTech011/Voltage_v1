@@ -98,6 +98,7 @@ class VoltageWhatsApp {
 
             // Contacts saved on the phone are never greeted as strangers.
             const saved = list => {
+                require("./book").learn(list).catch(e => console.error("[Voltage] Book:", e.message));
                 const ids = list.filter(c => c.name).flatMap(c => [c.id, c.lid, c.phoneNumber]).filter(Boolean);
                 if (ids.length) dmwelcome.markKnown(ids).catch(e => console.error("[Voltage] Contacts:", e.message));
             };

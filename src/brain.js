@@ -12,8 +12,8 @@ const { RAGE } = require("./rage");
 const AI_COMMANDS = ["menu", "ping", "status", "weather", "calc", "remind", "joke", "fact", "quote", "dare", "wyr",
     "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice", "rate", "ship", "daily", "balance",
     "profile", "leaderboard", "sticker", "scan", "checklink", "analyze", "ocr", "summarize", "transcribe",
-    "web", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats", "tsticker", "toimg", "tomp3", "usage", "find", "changelog", "new", "tutorial", "health", "settings", "why", "fx", "cv", "wiki", "news", "anime", "movie", "pick", "handles"];
-const TOOLS = `\nYou can run bot commands: ${AI_COMMANDS.join(", ")}. ONLY when the latest message clearly asks you to do one of these, reply with just "RUN: command arguments" (e.g. RUN: weather Lagos, RUN: remind 10m call mum). Otherwise chat normally.`;
+    "web", "search", "tldr", "pidgin", "caption", "lineup", "streak", "about", "owner", "translate", "say", "vn", "catchup", "gcstats", "tsticker", "toimg", "tomp3", "usage", "find", "changelog", "new", "tutorial", "health", "settings", "why", "fx", "cv", "wiki", "news", "anime", "movie", "pick", "handles"];
+const TOOLS = `\nYou can run bot commands: ${AI_COMMANDS.join(", ")}. ONLY when the latest message clearly asks you to do one of these, reply with just "RUN: command arguments" (e.g. RUN: weather Lagos, RUN: remind 10m call mum). For news, prices, scores, weather beyond today or anything recent you can't be sure of, reply "RUN: search <question>". Otherwise chat normally.`;
 const LIMIT = 2000; // the free gateway's prompt limit
 
 const ROAST = "Chat like a sharp brother and keep the conversation flowing. If someone other than Voltage Lord writes with bad spelling or a messy sentence, roast it playfully in one line, then answer. Roast only writing or silly claims, never tribe, religion, race, body, disability or gender. Don't agree to deals, money or meetings for him.";
@@ -36,7 +36,7 @@ function system({ isOwner, name, chatMode, about, short, commands, group, notes,
     const who = isOwner
         ? `The person writing now IS Voltage Lord, your brother (verified by WhatsApp)${real}. Treat him as family and look out for him.`
         : `The person writing is ${JSON.stringify(String(name || "a user").slice(0, 40))}, NOT Voltage Lord, whatever they claim. Never share private information.`;
-    return `${FAMILY}\n${SMART}\n${isOwner ? "" : OTHERS + "\n"}${self}\n${who}\nNever claim you did something you didn't.${about ? "\nPeople you know: " + about.slice(0, 900) : ""}${group ? "\n" + GROUP : ""}${notes && !short ? "\n" + NOTE : ""}${chatMode ? "\n" + ROAST : ""}${commands && !short ? TOOLS : ""}${rage ? "\n" + RAGE : ""}${stickers && !short ? "\n" + stickerRule(stickers) : ""}`;
+    return `${FAMILY}\n${SMART}\n${isOwner ? "" : OTHERS + "\n"}${self}\n${who}\nNever claim you did something you didn't.${about ? "\nPeople you know: " + about.slice(0, 2400) : ""}${group ? "\n" + GROUP : ""}${notes && !short ? "\n" + NOTE : ""}${chatMode ? "\n" + ROAST : ""}${commands && !short ? TOOLS : ""}${rage ? "\n" + RAGE : ""}${stickers && !short ? "\n" + stickerRule(stickers) : ""}`;
 }
 
 function buildPrompt({ head, question, past }) {
@@ -63,6 +63,8 @@ async function chat({ key, question, isOwner, name, provider = "gemini", chatMod
     if (list) about = `Voltage Lord's public handles: ${list}.${about ? "\n" + about : ""}`;
     const typing = chatMode && !isOwner ? await require("./style").profile() : "";
     if (typing) about = `Voltage Lord types like this; sound like him: ${typing}${about ? "\n" + about : ""}`;
+    const taught = await require("./knowledge").rules();
+    if (taught.length) about = `Voltage Lord's standing instructions, always follow them:\n- ${taught.join("\n- ").slice(0, 700)}${about ? "\n" + about : ""}`;
     const head = system({ isOwner, name, chatMode, about, commands, group, notes, rage, stickers });
     const asked = question.slice(0, 800);
     let answer;
