@@ -1,12 +1,23 @@
 // Voltage Lord's WhatsApp controls: profile, privacy, statuses, group extras, calls, channels,
 // auto reactions and picture generation.
 const store = require("./store");
+const files = require("./files");
+const sites = require("./sites");
 
 const NAMES = ["setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts",
     "poststatus", "statuses", "save", "channel", "anticall", "autoreact",
-    "requests", "approve", "joingc", "linkinfo", "gcpp", "addmode", "hidetag", "imagine"];
+    "requests", "approve", "joingc", "linkinfo", "gcpp", "addmode", "hidetag", "imagine", "tourl", "device"];
 const GROUP_ADMIN = new Set(["requests", "approve", "gcpp", "addmode", "hidetag"]);
-const EVERYONE = new Set(["imagine"]);
+const EVERYONE = new Set(["imagine", "device"]);
+
+// WhatsApp message IDs have a different shape on each kind of device.
+function deviceOf(id) {
+    if (/^3A.{18}$/.test(id)) return "iPhone (iOS)";
+    if (/^3E.{20}$/.test(id)) return "WhatsApp Web, or a bot";
+    if (/^(.{21}|.{32})$/.test(id)) return "Android";
+    if (/^(3F|.{18}$)/.test(id)) return "a computer (desktop app)";
+    return null;
+}
 
 const bare = jid => String(jid || "").replace(/:\d+(?=@)/, "");
 const digits = value => String(value || "").replace(/\D/g, "");
@@ -333,6 +344,24 @@ async function run(name, c) {
             const { participants } = await c.loadGroup();
             return send({ text, mentions: participants.map(x => x.id) });
         }
+        case "tourl": {
+            const [action = "", id] = arg.trim().split(/\s+/);
+            if (action === "list") {
+                const all = await files.list();
+                return reply(all.length ? `🔗 *Your links*\n${all.slice(-15).reverse().map(f => `${f.id} · ${Math.ceil(f.size / 1024)} KB\n${sites.base()}${f.path}`).join("\n")}\n\n${p}tourl del <id> removes one.` : "No links yet.");
+            }
+            if (action === "del") return reply(await files.remove(id) ? "Link removed." : `No such link. See ${p}tourl list`);
+            const got = await c.get() || await c.sticker();
+            if (!got) return reply(`Send or reply to a photo with ${p}tourl`);
+            const saved = await files.save(got.file, got.type);
+            return reply(`🔗 ${sites.base()}${saved.path}\n\nAnyone with this link can open it. Remove it with ${p}tourl del ${saved.id}`);
+        }
+        case "device": {
+            const theirs = context?.stanzaId;
+            const found = deviceOf(theirs || c.key.id);
+            const whose = theirs ? "That message was sent from" : "You sent this from";
+            return reply(found ? `📱 ${whose} *${found}*.\n_A good guess from the message ID, not a certainty._` : "I couldn't tell which device that came from.");
+        }
         case "imagine": {
             const prompt = arg || quoted;
             const file = await imagine(prompt, c.who, owner);
@@ -341,4 +370,4 @@ async function run(name, c) {
     }
 }
 
-module.exports = { NAMES, GROUP_ADMIN, run, noteStatus, numbered, remember, autoreact, onCall, imagine };
+module.exports = { deviceOf, NAMES, GROUP_ADMIN, run, noteStatus, numbered, remember, autoreact, onCall, imagine };

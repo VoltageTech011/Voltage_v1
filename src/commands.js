@@ -499,7 +499,12 @@ async function handleMessage(sock, message, baileys, forced) {
             const self = bare(sock.user?.id);
             return void await wa.run(name, {
                 sock, jid, p, owner, isGroup, reply, loadGroup, senderIsAdmin, botIsAdmin, get: attachment,
-                context: info, quotedMessage: info?.quotedMessage, key: message.key, footer: FOOTER,
+                context: info, quotedMessage: info?.quotedMessage,
+                sticker: async () => {
+                    const source = quotedContent();
+                    if (!source?.stickerMessage) return null;
+                    return { type: "image/webp", file: await baileys.downloadMediaMessage({ key: message.key, message: source }, "buffer", {}) };
+                }, key: message.key, footer: FOOTER,
                 who: owner ? "owner" : bare(sender), arg: typed(),
                 quoted: textOf(quotedContent()).replace(FOOTER, "").trim(),
                 ownChat: !isGroup && mine.includes(bare(jid)),

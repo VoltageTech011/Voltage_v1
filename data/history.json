@@ -243,7 +243,9 @@
   "addmode": "2026-12-27",
   "hidetag": "2026-12-27",
   "code": "2026-12-27",
-  "write": "2026-12-27"
+  "write": "2026-12-27",
+  "tourl": "2026-12-27",
+  "device": "2026-12-27"
  },
  "changelog": [
   {
@@ -289,6 +291,10 @@
   {
    "date": "2026-12-27",
    "items": "Ask me to code or write something and I send it as a file with a copy button."
+  },
+  {
+   "date": "2026-12-27",
+   "items": ".tourl turns a photo or file into a link, and .device shows whether a message came from Android, iOS or a computer."
   }
  ]
 }

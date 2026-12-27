@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const express = require("express");
 const store = require("./store");
 const phone = require("./phone");
+const files = require("./files");
 
 const router = express.Router();
 const escape = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -39,6 +40,18 @@ function render(page) {
 }
 
 const gone = res => res.status(404).send("Not found.");
+
+router.get("/f/:name", async (req, res) => {
+    try {
+        const file = await files.read(req.params.name);
+        if (!file) return gone(res);
+        res.set({ "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600" });
+        return res.type(file.type).send(file.data);
+    } catch (error) {
+        console.error("[Voltage Web]", error.message);
+        return res.status(500).send("Try again shortly.");
+    }
+});
 
 router.get("/s/:id", async (req, res) => {
     try {

@@ -14,7 +14,7 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
-    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo",
+    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo", "tourl",
     "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats", "requests", "approve", "gcpp", "addmode", "hidetag"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
@@ -27,6 +27,7 @@ const MORE = {
     hidetag: ["meeting at 8", "tag everyone silent mention"], joingc: ["https://chat.whatsapp.com/...", "join group link"],
     requests: ["", "pending join approval"], check: ["2348012345678", "number on whatsapp exists"], channel: ["create Voltage News", "newsletter follow"],
     code: ["a python calculator", "program script file copy"], write: ["a leave letter to my manager", "essay letter document file copy"],
+    tourl: ["(reply to a photo)", "image upload link url host"], device: ["(reply to a message)", "android ios iphone pc phone type"],
     help: ["schedule", "explain command"], find: ["group", "search commands"], disable: ["rage", "turn off command"],
     enable: ["rage", "turn on command"], permit: ["joke admins", "restrict permission who can"], pause: ["", "stop everything quiet emergency"],
     delete: ["(reply to my message)", "remove unsend"], schedule: ["8pm Daniel good evening", "send message later time remind someone"],

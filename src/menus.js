@@ -32,7 +32,7 @@ const CATEGORIES = [
         ["welcome", "on/off", "Greet joiners"], ["autowelcome", "text", "Custom welcome"],
         ["goodbye", "on/off", "Farewell note"], ["leave", "", "Exit group"]]],
     ["TOOLS", "Utilities", [
-        ["code", "what", "Code as a file"], ["write", "what", "Writing as a file"], ["setprefix", "!", "Change prefix"], ["calc", "2+2", "Calculator"], ["weather", "city", "Weather"],
+        ["code", "what", "Code as a file"], ["write", "what", "Writing as a file"], ["tourl", "", "Photo to link"], ["device", "", "Android or iOS?"], ["setprefix", "!", "Change prefix"], ["calc", "2+2", "Calculator"], ["weather", "city", "Weather"],
         ["sticker", "", "Photo or video"], ["remind", "10m", "Reminder"]]],
     ["LAB", "Exclusives", [
         ["tldr", "", "Shorten text"], ["judge", "", "Settle a fight"], ["caption", "topic", "TikTok captions"],
