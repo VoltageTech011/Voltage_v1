@@ -1,0 +1,13 @@
+# Wakes the bot between 06:00 and midnight Lagos time (05:00-23:00 UTC).
+name: Wake Voltage
+on:
+  schedule:
+    - cron: "*/10 5-22 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 90 --retry 2 https://voltage-v1.onrender.com/api/health > /dev/null

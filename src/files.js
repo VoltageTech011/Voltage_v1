@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const store = require("./store");
 
 // Only types a browser shows without running anything.
-const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "audio/mpeg": "mp3", "audio/ogg": "ogg", "application/pdf": "pdf" };
+const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "audio/mpeg": "mp3", "audio/ogg": "ogg", "application/pdf": "pdf", "text/html": "html" };
 const MAX_SIZE = 5 * 1024 * 1024;
 const MAX_FILES = 30;
 
@@ -15,8 +15,8 @@ const inTurn = job => {
     return done;
 };
 
-async function save(file, type) {
-    if (!TYPES[type]) throw new Error("I can link photos, stickers, MP4 videos, MP3 or voice notes and PDFs.");
+async function save(file, type, { page } = {}) {
+    if (!TYPES[type] || (type === "text/html" && !page)) throw new Error("I can link photos, stickers, MP4 videos, MP3 or voice notes and PDFs.");
     if (file.length > MAX_SIZE) throw new Error("Keep it under 5 MB.");
     const id = crypto.randomBytes(9).toString("base64url");
     return inTurn(async () => {

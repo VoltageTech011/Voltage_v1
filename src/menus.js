@@ -59,7 +59,7 @@ const CATEGORIES = [
         ["help", "cmd", "Explain one"], ["find", "words", "Search commands"], ["tutorial", "", "Quick start"],
         ["changelog", "", "History"], ["new", "", "Latest features"], ["health", "", "Bot checkup"],
         ["settings", "", "What is on"], ["why", "", "Last error"], ["top", "", "Most used"]]],
-    ["CONTROL", "Control", [
+    ["CONTROL", "Control", [["awake", "day", "Stay online"], ["mystyle", "", "Your typing style"], 
         ["pause", "", "Stop auto replies"], ["resume", "", "Start again"], ["disable", "cmd", "Turn one off"],
         ["enable", "cmd", "Turn it on"], ["permit", "cmd", "Who may use it"], ["delete", "", "Unsend mine"]]],
     ["WEB", "Web Tools", [

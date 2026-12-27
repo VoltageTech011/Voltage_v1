@@ -3,10 +3,12 @@
 const store = require("./store");
 const files = require("./files");
 const sites = require("./sites");
+const style = require("./style");
+const awake = require("./awake");
 
 const NAMES = ["setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts",
     "poststatus", "statuses", "save", "channel", "anticall", "autoreact",
-    "requests", "approve", "joingc", "linkinfo", "gcpp", "addmode", "hidetag", "imagine", "tourl", "device"];
+    "requests", "approve", "joingc", "linkinfo", "gcpp", "addmode", "hidetag", "imagine", "tourl", "device", "awake", "mystyle"];
 const GROUP_ADMIN = new Set(["requests", "approve", "gcpp", "addmode", "hidetag"]);
 const EVERYONE = new Set(["imagine", "device"]);
 
@@ -343,6 +345,17 @@ async function run(name, c) {
             if (!text) return reply(`Use ${p}hidetag meeting at 8, or reply to a message`);
             const { participants } = await c.loadGroup();
             return send({ text, mentions: participants.map(x => x.id) });
+        }
+        case "mystyle":
+            return reply(await style.command(arg));
+        case "awake": {
+            if (!["day", "always", "off"].includes(lower)) {
+                return reply(`Stay-awake is *${await store.get("awake") || "day"}*.\n${p}awake day (6am to midnight)\n${p}awake always (nearly all your free hours)\n${p}awake off`);
+            }
+            await store.set("awake", lower);
+            await awake.tick().catch(() => {});
+            return reply(lower === "always" ? "⚠️ Awake all day and night. That's almost all 750 free hours a month, shared with your tracker, so Render may suspend both near month end."
+                : lower === "day" ? "Awake from 6am to midnight." : "I'll sleep when it's quiet. Reminders may be late.");
         }
         case "tourl": {
             const [action = "", id] = arg.trim().split(/\s+/);

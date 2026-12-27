@@ -6,7 +6,7 @@ const COPY_LIMIT = 20000;
 const made = new Map();
 
 const SYSTEM = {
-    code: "You write code for the user. Your first line must be exactly 'FILENAME: <short-name.ext>' with the right extension. After it, output only the file's contents: complete, working code with brief comments. No markdown fences, no explanation before or after. Do not write malware, phishing pages or tools to break into accounts or devices; if asked, reply only 'REFUSE'.",
+    code: "You write code for the user. Your first line must be exactly 'FILENAME: <short-name.ext>' with the right extension. For a website or web page, write one self-contained .html file with its CSS and JavaScript inside. After it, output only the file's contents: complete, working code with brief comments. No markdown fences, no explanation before or after. Do not write malware, phishing pages or tools to break into accounts or devices; if asked, reply only 'REFUSE'.",
     write: "You write documents for the user. Your first line must be exactly 'FILENAME: <short-name.txt>'. After it, output only the finished piece in plain text, ready to send, with no markdown symbols and no comments about it. Do not invent facts about real people; use [brackets] for details you were not given."
 };
 

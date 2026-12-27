@@ -46,6 +46,8 @@ router.get("/f/:name", async (req, res) => {
         const file = await files.read(req.params.name);
         if (!file) return gone(res);
         res.set({ "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600" });
+        // A coded page runs walled off from the rest of this site.
+        if (file.type === "text/html") res.set("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-modals");
         return res.type(file.type).send(file.data);
     } catch (error) {
         console.error("[Voltage Web]", error.message);

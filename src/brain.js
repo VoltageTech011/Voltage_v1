@@ -61,6 +61,8 @@ async function chat({ key, question, isOwner, name, provider = "gemini", chatMod
     const online = await require("./studio").handles().catch(() => ({}));
     const list = Object.entries(online).map(([app, id]) => `${app} @${id}`).join(", ");
     if (list) about = `Voltage Lord's public handles: ${list}.${about ? "\n" + about : ""}`;
+    const typing = chatMode && !isOwner ? await require("./style").profile() : "";
+    if (typing) about = `Voltage Lord types like this; sound like him: ${typing}${about ? "\n" + about : ""}`;
     const head = system({ isOwner, name, chatMode, about, commands, group, notes, rage, stickers });
     const asked = question.slice(0, 800);
     let answer;

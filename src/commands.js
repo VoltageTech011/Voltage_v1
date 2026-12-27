@@ -32,6 +32,9 @@ const { ping } = require("./ping");
 const extras = require("./extras");
 const wa = require("./wa");
 const maker = require("./maker");
+const style = require("./style");
+const files = require("./files");
+const sites = require("./sites");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
 let savedPrefix = null;
@@ -180,6 +183,9 @@ async function handleMessage(sock, message, baileys, forced) {
         // A reaction must never stop the message from being answered.
         wa.autoreact({ sock, message, jid, text, isGroup, send }).catch(error => console.error("[Voltage React]", error.message));
     }
+
+    // Messages you type yourself teach Voltage your style.
+    if (!forced && real && message.key.fromMe) style.note(text);
 
     if (!forced && real && !isGroup) {
         // Anyone you've written to is no stranger.
@@ -492,7 +498,13 @@ async function handleMessage(sock, message, baileys, forced) {
         if (maker.NAMES.includes(name)) {
             await sock.sendPresenceUpdate("composing", jid).catch(() => {});
             const file = await maker.make(name, typed(), textOf(quotedContent()).replace(FOOTER, "").trim(), owner ? "owner" : bare(sender), owner);
-            return void await maker.deliver(file, { footer: FOOTER, send: value => send(sock, jid, value, { quoted: message }) });
+            await maker.deliver(file, { footer: FOOTER, send: value => send(sock, jid, value, { quoted: message }) });
+            // A web page also gets a link that opens it. Only for you: it lives on your domain.
+            if (owner && /\.html?$/i.test(file.name)) {
+                const page = await files.save(Buffer.from(file.body), "text/html", { page: true });
+                await reply(`🌐 *Live:* ${sites.base()}${page.path}\n\nAnyone with the link can open it. Remove it with ${p}tourl del ${page.id}`);
+            }
+            return;
         }
         if (wa.NAMES.includes(name)) {
             const info = content.extendedTextMessage?.contextInfo;

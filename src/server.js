@@ -209,6 +209,8 @@ setInterval(() => {
     }
 }, 30000).unref();
 
+require("./awake").start();
+
 let shuttingDown = false;
 
 async function shutdown(signal) {

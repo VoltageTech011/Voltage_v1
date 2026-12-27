@@ -245,7 +245,9 @@
   "code": "2026-12-27",
   "write": "2026-12-27",
   "tourl": "2026-12-27",
-  "device": "2026-12-27"
+  "device": "2026-12-27",
+  "awake": "2026-12-27",
+  "mystyle": "2026-12-27"
  },
  "changelog": [
   {
@@ -295,6 +297,10 @@
   {
    "date": "2026-12-27",
    "items": ".tourl turns a photo or file into a link, and .device shows whether a message came from Android, iOS or a computer."
+  },
+  {
+   "date": "2026-12-27",
+   "items": "Stays awake 6am to midnight, learns your typing style for auto-replies, and gives a live link for web pages it codes."
   }
  ]
 }
