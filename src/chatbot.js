@@ -10,6 +10,9 @@ const rage = require("./rage");
 
 const WORD = /\bvoltage\b/i;
 const START = /^voltage\b/i;
+// Called anywhere in a sentence: "from the beginning voltage, analyse it well".
+// Not as part of a link or handle, and not when it's only a name like "Voltage Lord".
+const MENTION = /(?<![\w@./-])voltage(?![\w@-]|[./]\w| +(?:lord|media|tracker)\b)/i;
 const ON = /^voltage[\s,:]+reply for me\b/i;
 const VOICE = /\b(vn|voice)\b/i;
 const INSULT = /\b(mumu|ode|olodo|werey|stupid|useless|fool|foolish|dumb|trash|yeye|idiot|clown)\b/i;
@@ -72,7 +75,7 @@ async function handle({ jid, text, owner, mode, tagged, isGroup, fromMe, speaker
     const on = set.has(jid);
     let called = on
         ? WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
-        : START.test(text) && (owner || mode === "public");
+        : (START.test(text) || MENTION.test(text)) && (owner || mode === "public");
     const name = owner ? "Voltage Lord" : speaker.name;
     const past = transcripts.get(jid) || [];
     const line = `${name}${quoted ? ` (replying to ${quoted.name}: "${quoted.text.slice(0, 60)}")` : ""}: ${text}`;

@@ -271,7 +271,7 @@ async function handleMessage(sock, message, baileys, forced) {
         }
         let quotedText = textOf(unwrap(context?.quotedMessage)).trim();
         const quotedSticker = unwrap(context?.quotedMessage)?.stickerMessage;
-        if (quotedSticker && /^(hey |yo )?voltage\b/i.test(text)) {
+        if (quotedSticker && /\bvoltage\b/i.test(text)) {
             try {
                 const seen = await stickers.describe(await baileys.downloadMediaMessage({ key: message.key, message: { stickerMessage: quotedSticker } }, "buffer", {}));
                 if (seen) quotedText = `[a ${seen.mood} sticker: ${seen.about}]`;
