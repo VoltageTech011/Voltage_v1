@@ -100,6 +100,12 @@ function worded(body, owner) {
     let m;
     if ((m = /^say (.+)$/is.exec(body))) return "say " + m[1];
     if ((m = /^(?:(?:send (?:me )?)?(?:a )?(?:voice ?note|vn)|(?:reply|answer|talk) (?:me )?(?:with|in) (?:a )?(?:voice|vn)(?: ?note)?)[\s:,]+(.+)$/is.exec(body))) return "vn " + m[1];
+    // "Voltage write a leave letter" or "Voltage code a calculator" comes back as a file.
+    if (!/^(?:write (?:down|to)\b|(?:write|draft|make|create)(?: me)?(?: an?| my)? (?:cv|resume)\b|(?:make|create) (?:a )?(?:new )?(?:group|gc)\b)/i.test(body)) {
+        if ((m = /^(?:code|script|program)(?: me)?(?: an?| the)? (.{3,})$/is.exec(body))) return "code " + m[1];
+        if ((m = /^(?:write|draft|compose|create|make|build|generate)(?: me)?(?: an?| the| some)? (.{0,80}?\b(?:script|code|program|website|web ?page|html|css|javascript|python|function)\b.*)$/is.exec(body))) return "code " + m[1];
+        if ((m = /^(?:write|draft|compose)(?: me)?(?: an?| the| some)? (.{3,})$/is.exec(body))) return "write " + m[1];
+    }
     if (!owner) return null;
     if (/^(?:where am i(?: now| right now)?|where i dey|where(?:'?s| is| dey) my phone|(?:find|locate|track) my phone|my location)\s*[?!.]*$/i.test(body)) return "phonelocate";
     if (/^(?:go |enter )?(?:rage|insult|savage) mode(?: on)?$/i.test(body)) return "rage on";

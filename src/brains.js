@@ -9,19 +9,21 @@ const OPENAI_STYLE = {
 };
 const ORDER = {
     chat: ["groq", "gemini", "openrouter", "mistral"],
-    task: ["mistral", "gemini", "groq", "openrouter"]
+    task: ["mistral", "gemini", "groq", "openrouter"],
+    make: ["gemini", "groq", "openrouter", "mistral"]
 };
 const resting = new Map();
 
 const ready = name => name === "gemini" ? Boolean(process.env.GEMINI_API_KEY) : Boolean(process.env[OPENAI_STYLE[name].key]);
 const available = () => ["gemini", ...Object.keys(OPENAI_STYLE)].filter(ready);
 
-async function call(name, system, user) {
+// Writing whole files needs more room and more patience than a chat reply.
+async function call(name, system, user, long) {
     if (name === "gemini") {
         return gemini.textOf(await gemini.generate({
             system_instruction: { parts: [{ text: system }] },
             contents: [{ role: "user", parts: [{ text: user }] }]
-        }));
+        }, long ? { timeout: 60000 } : undefined));
     }
     const provider = OPENAI_STYLE[name];
     let status;
@@ -31,10 +33,10 @@ async function call(name, system, user) {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env[provider.key] },
             body: JSON.stringify({
-                model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: 1500,
+                model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: long ? 6000 : 1500,
                 ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {})
             }),
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(long ? 60000 : 15000)
         });
         usage.record(model, response.status);
         if (response.ok) {
@@ -53,7 +55,7 @@ async function ask(job, system, user) {
     for (const name of ORDER[job]) {
         if (!ready(name) || (resting.get(name) || 0) > Date.now()) continue;
         try {
-            const answer = await call(name, system(name), user);
+            const answer = await call(name, system(name), user, job === "make");
             if (answer) return answer;
         } catch (error) {
             console.error("[Voltage AI]", name, error.message);

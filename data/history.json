@@ -241,7 +241,9 @@
   "linkinfo": "2026-12-27",
   "gcpp": "2026-12-27",
   "addmode": "2026-12-27",
-  "hidetag": "2026-12-27"
+  "hidetag": "2026-12-27",
+  "code": "2026-12-27",
+  "write": "2026-12-27"
  },
  "changelog": [
   {
@@ -283,6 +285,10 @@
   {
    "date": "2026-12-27",
    "items": "Profile and privacy controls, post and save statuses, stickers from statuses, channels, anticall, autoreact, group extras and picture generation."
+  },
+  {
+   "date": "2026-12-27",
+   "items": "Ask me to code or write something and I send it as a file with a copy button."
   }
  ]
 }

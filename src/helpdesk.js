@@ -26,6 +26,7 @@ const MORE = {
     statuses: ["", "view status story list"], anticall: ["on", "block reject calls"], autoreact: ["on", "emoji reaction automatic"],
     hidetag: ["meeting at 8", "tag everyone silent mention"], joingc: ["https://chat.whatsapp.com/...", "join group link"],
     requests: ["", "pending join approval"], check: ["2348012345678", "number on whatsapp exists"], channel: ["create Voltage News", "newsletter follow"],
+    code: ["a python calculator", "program script file copy"], write: ["a leave letter to my manager", "essay letter document file copy"],
     help: ["schedule", "explain command"], find: ["group", "search commands"], disable: ["rage", "turn off command"],
     enable: ["rage", "turn on command"], permit: ["joke admins", "restrict permission who can"], pause: ["", "stop everything quiet emergency"],
     delete: ["(reply to my message)", "remove unsend"], schedule: ["8pm Daniel good evening", "send message later time remind someone"],

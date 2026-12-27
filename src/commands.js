@@ -31,6 +31,7 @@ const menus = require("./menus");
 const { ping } = require("./ping");
 const extras = require("./extras");
 const wa = require("./wa");
+const maker = require("./maker");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
 let savedPrefix = null;
@@ -487,6 +488,11 @@ async function handleMessage(sock, message, baileys, forced) {
                 send: value => send(sock, jid, value, { quoted: message }),
                 toSelf: value => alert(value)
             });
+        }
+        if (maker.NAMES.includes(name)) {
+            await sock.sendPresenceUpdate("composing", jid).catch(() => {});
+            const file = await maker.make(name, typed(), textOf(quotedContent()).replace(FOOTER, "").trim(), owner ? "owner" : bare(sender), owner);
+            return void await maker.deliver(file, { footer: FOOTER, send: value => send(sock, jid, value, { quoted: message }) });
         }
         if (wa.NAMES.includes(name)) {
             const info = content.extendedTextMessage?.contextInfo;
