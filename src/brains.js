@@ -8,7 +8,7 @@ const OPENAI_STYLE = {
     openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY", model: () => process.env.OPENROUTER_MODEL || "openrouter/free" }
 };
 const ORDER = {
-    chat: ["groq", "gemini", "openrouter", "mistral"],
+    chat: ["gemini", "groq", "openrouter", "mistral"],
     task: ["mistral", "gemini", "groq", "openrouter"],
     make: ["gemini", "groq", "openrouter", "mistral"]
 };
@@ -33,8 +33,8 @@ async function call(name, system, user, long) {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + process.env[provider.key] },
             body: JSON.stringify({
-                model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: long ? 6000 : 1500,
-                ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {})
+                model, messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: long ? 6000 : 2500,
+                ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "medium" } : {})
             }),
             signal: AbortSignal.timeout(long ? 60000 : 15000)
         });

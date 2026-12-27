@@ -28,7 +28,7 @@ const voiceChats = async () => (voiced ||= new Set(await store.getJson("voicecha
 const chats = async () => (enabled ||= new Set(await store.getJson("autochats", [])));
 
 function remember(jid, line) {
-    const log = [...(transcripts.get(jid) || []), line.slice(0, 250)].slice(-12);
+    const log = [...(transcripts.get(jid) || []), line.slice(0, 250)].slice(-24);
     transcripts.delete(jid);
     transcripts.set(jid, log);
     if (transcripts.size > 200) transcripts.delete(transcripts.keys().next().value);
