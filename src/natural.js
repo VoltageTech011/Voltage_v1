@@ -54,6 +54,7 @@ const RULES = [
     [/^(?:make|turn|convert) (?:this|it|that)?\s*(?:sticker )?(?:back )?(?:to|into) (?:a |an )?(?:photo|image|picture)$/, () => "toimg"],
     [/^(?:convert (?:this|it|that)?\s*to mp3|extract (?:the )?audio|to mp3)$/, () => "tomp3"],
     [/^(?:make )?(?:a )?sticker (?:that says|saying) (.+)$/, m => "tsticker " + m[1]],
+    [/^(?:turn )?auto ?reply (on|off)$/, m => "autoreply " + m[1]],
     [/^(?:turn )?(?:dm )?welcome (?:for (?:new chats|dms?) )?(on|off)$|^dm ?welcome (on|off)$/, m => "dmwelcome " + (m[1] || m[2])],
     [/^(block|unblock) (.{2,30})$/, m => `${m[1]} ${m[2]}`],
     [/^(?:forget me|delete my (?:data|info|details))$/, () => "forgetme"],

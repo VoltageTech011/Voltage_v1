@@ -60,7 +60,7 @@ const CATEGORIES = [
         ["changelog", "", "History"], ["new", "", "Latest features"], ["health", "", "Bot checkup"],
         ["settings", "", "What is on"], ["why", "", "Last error"], ["top", "", "Most used"]]],
     ["CONTROL", "Control", [["awake", "day", "Stay online"], ["mystyle", "", "Your typing style"], 
-        ["pause", "", "Stop auto replies"], ["resume", "", "Start again"], ["disable", "cmd", "Turn one off"],
+        ["autoreply", "on/off", "Unsaved chats"], ["pause", "", "Stop auto replies"], ["resume", "", "Start again"], ["disable", "cmd", "Turn one off"],
         ["enable", "cmd", "Turn it on"], ["permit", "cmd", "Who may use it"], ["delete", "", "Unsend mine"]]],
     ["WEB", "Web Tools", [
         ["pdf", "", "Photos to PDF"], ["merge", "", "Join PDFs"], ["split", "1-3", "Take PDF pages"],

@@ -10,7 +10,7 @@ const canonical = name => ALIASES[name] || name;
 
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
     "backup", "restore", "addsticker", "stickers", "clearstickers", "tell", "schedule", "scheduled", "unschedule", "birthday",
-    "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "dmwelcome",
+    "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "autoreply", "dmwelcome",
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
@@ -44,7 +44,7 @@ const MORE = {
     iam: ["Daniel, his cousin, 14 May", "introduce myself"], birthday: ["Daniel 14 May", "date"], afk: ["sleeping", "away busy"],
     catchup: ["", "missed summary"], gcstats: ["", "activity active members"], watch: ["giveaway", "alert keyword notify"],
     giveaway: ["1k airtime", "raffle winner"], antilink: ["on", "links spam"], slowmode: ["30", "flood fast"],
-    dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
+    autoreply: ["on", "auto reply unsaved new chats"], dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],
     ocr: ["(reply to photo)", "read text image"], summarize: ["(reply to file)", "shorten document"], transcribe: ["(reply to voice note)", "voice to text"],
     pdf: ["(reply to a photo)", "scanner images document convert photos"], merge: ["", "combine join pdf documents"],

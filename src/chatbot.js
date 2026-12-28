@@ -52,7 +52,7 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run }) {
+async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run, auto }) {
     if (!text) return false;
     const set = await chats();
     const spoken = await voiceChats();
@@ -77,7 +77,7 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
         return true;
     }
 
-    const on = set.has(jid);
+    const on = set.has(jid) || Boolean(auto);
     let called = on
         ? WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
         : (START.test(text) || MENTION.test(text)) && (owner || mode === "public");
@@ -99,6 +99,9 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
             if (joined.size > 500) joined.clear();
             extra = "\n(Nobody called you. Add one short, fun line only if it really fits. Otherwise reply exactly SKIP.)";
         }
+    }
+    if (auto && !set.has(jid)) {
+        extra = "\n(This person isn't saved in Voltage Lord's phone and you're answering while he's away. Say you're Voltage if it's your first reply, find out who they are and what they need. Share nothing private about him, promise nothing for him, and never send money, codes or passwords.)";
     }
     // Someone sounding low in a chat it's handling: Voltage Lord should know.
     if (on && !owner && !isGroup && SERIOUS.test(text) && alert && Date.now() - (upset.get(jid) || 0) > 3600000) {

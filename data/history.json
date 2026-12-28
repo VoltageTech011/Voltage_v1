@@ -259,7 +259,8 @@
   "task": "2026-12-27",
   "call": "2026-12-27",
   "vnto": "2026-12-27",
-  "book": "2026-12-27"
+  "book": "2026-12-27",
+  "autoreply": "2026-12-28"
  },
  "changelog": [
   {
@@ -317,6 +318,10 @@
   {
    "date": "2026-12-27",
    "items": "Live web answers, deep thinking, reading any file, long memory, learning your rules and notes, multi-step tasks, mood alerts, your saved contacts, call links and voice notes by name."
+  },
+  {
+   "date": "2026-12-28",
+   "items": "I now auto reply to numbers you haven't saved, and step back when you type. .autoreply off stops it."
   }
  ]
 }

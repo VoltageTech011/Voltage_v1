@@ -19,6 +19,7 @@ const natural = require("./natural");
 const social = require("./social");
 const members = require("./members");
 const dmwelcome = require("./dmwelcome");
+const autoreply = require("./autoreply");
 const { brand, fromText } = require("./sticker");
 const voice = require("./voice");
 const stickers = require("./stickers");
@@ -190,7 +191,10 @@ async function handleMessage(sock, message, baileys, forced) {
 
     if (!forced && real && !isGroup) {
         // Anyone you've written to is no stranger.
-        if (message.key.fromMe) await dmwelcome.markKnown(senderIds);
+        if (message.key.fromMe) {
+            await dmwelcome.markKnown(senderIds);
+            await autoreply.stepIn(senderIds);
+        }
         else if (!owner && !blocked && !text.startsWith(p) && !(await chatbot.isOn(jid))) {
             const handled = await dmwelcome.incoming({
                 ids: senderIds, pushName: message.pushName, text, trusted, alert,
@@ -200,11 +204,17 @@ async function handleMessage(sock, message, baileys, forced) {
         }
     }
 
+    // Someone he hasn't saved: Voltage keeps them company until he answers himself.
+    let asked_ = null;
+    const stranger = () => (asked_ ??= !forced && real && !isGroup && !owner && !blocked && !text.startsWith(p)
+        ? autoreply.eligible({ sock, ids: senderIds, alert }).catch(e => (console.error("[Voltage Auto]", e.message), false))
+        : Promise.resolve(false));
+
     // Voice notes meant for Voltage are turned into text and handled like typed ones.
     const note = content.audioMessage;
     if (!forced && !blocked && note?.ptt && !note.viewOnce && Number(note.seconds || 0) <= 120) {
         const self = isGroup ? false : [sock.user?.id, sock.user?.lid].filter(Boolean).map(bare).includes(bare(jid));
-        const meant = self || ((await chatbot.isOn(jid)) && !message.key.fromMe && (!isGroup || tagged));
+        const meant = self || (!message.key.fromMe && (((await chatbot.isOn(jid)) && (!isGroup || tagged)) || await stranger()));
         if (meant && !limited("vn:" + jid)) {
             try {
                 const audio = await baileys.downloadMediaMessage({ key: message.key, message: content }, "buffer", {});
@@ -225,7 +235,7 @@ async function handleMessage(sock, message, baileys, forced) {
             if (await store.get("stickerlearn") === "on") {
                 fetchSticker().then(file => stickers.add(file, false)).catch(e => console.error("[Voltage] Sticker:", e.message));
             }
-        } else if ((await chatbot.isOn(jid)) && (!isGroup || tagged) && !limited("st:" + jid)) {
+        } else if ((((await chatbot.isOn(jid)) && (!isGroup || tagged)) || await stranger()) && !limited("st:" + jid)) {
             try {
                 const seen = await stickers.describe(await fetchSticker());
                 if (seen) text = `[sent a ${seen.mood} sticker: ${seen.about}]`;
@@ -297,7 +307,7 @@ async function handleMessage(sock, message, baileys, forced) {
             return handleMessage(sock, message, baileys, `${p}look ${asked[1]}`);
         }
         await chatbot.handle({
-            jid, text, owner, tagged, alert, isGroup, quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
+            jid, text, owner, tagged, alert, isGroup, auto: Boolean(text) && await stranger(), quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
             speaker: owner ? null : await members.identity(senderIds, message.pushName),
             reply: value => send(sock, jid, { text: value }, { quoted: message }),
             speak: audio => send(sock, jid, { audio, mimetype: "audio/ogg; codecs=opus", ptt: true }, { quoted: message }, true),

@@ -5,6 +5,7 @@ const contacts = require("./contacts");
 const voice = require("./voice");
 const rage = require("./rage");
 const dmwelcome = require("./dmwelcome");
+const autoreply = require("./autoreply");
 const { task } = require("./brain");
 const { parseWhen, parseDate, show, OFFSET, MONTHS } = require("./when");
 const members = require("./members");
@@ -136,7 +137,7 @@ async function observe({ sock, jid, isGroup, fromMe, text, sender, name, loadGro
 }
 
 // ---------- commands ----------
-const OWNER = ["blocklist", "dmwelcome", "rage", "calm", "introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
+const OWNER = ["blocklist", "autoreply", "dmwelcome", "rage", "calm", "introduce", "members", "tell", "schedule", "scheduled", "unschedule", "birthday", "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping"];
 const NAMES = [...OWNER, "iam", "forgetme", "autoslow", "say", "vn", "translate", "giveaway", "join", "draw", "gcstats"];
 
 async function run(name, ctx) {
@@ -144,6 +145,14 @@ async function run(name, ctx) {
     if (OWNER.includes(name) && !owner) return reply("Only the owner can use this.");
     const voiceNote = async text => send(sock, jid, { audio: await voice.speak(text), mimetype: "audio/ogg; codecs=opus", ptt: true }, undefined, true);
 
+    if (name === "autoreply") {
+        const value = arg.trim().toLowerCase();
+        if (value === "on" || value === "off") await autoreply.configure(value === "on");
+        const { on } = await autoreply.settings();
+        return reply(on
+            ? `Auto reply is on for numbers you haven't saved. When you type in a chat I stay out for 6 hours.\n_${p}autoreply off stops it._`
+            : `Auto reply is off. ${p}autoreply on starts it.`);
+    }
     if (name === "dmwelcome") {
         const [first = "", ...others] = arg.split(/\s+/);
         const value = first.toLowerCase();
