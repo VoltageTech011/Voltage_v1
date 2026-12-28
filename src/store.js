@@ -21,9 +21,19 @@ function connect(url) {
     return made;
 }
 
+// Hosted databases such as Supabase also serve tables over a web API. Row security with no
+// policies shuts that door; the bot owns the table, so its own access is unchanged.
+async function lock(db) {
+    try {
+        await db.query("ALTER TABLE voltage_kv ENABLE ROW LEVEL SECURITY");
+        console.log("[Voltage DB] Table locked against outside access.");
+    } catch (error) {
+        console.error("[Voltage DB] Could not lock the table:", error.message);
+    }
+}
+
 // Copies everything to the new database once. The marker stops it ever copying over newer data.
 async function move(target, oldUrl) {
-    await target.query(TABLE);
     if ((await target.query("SELECT 1 FROM voltage_kv WHERE k = $1", ["moved:done"])).rows.length) return;
     if (!oldUrl) return;
     const source = connect(oldUrl);
@@ -50,6 +60,8 @@ function init() {
             let target;
             try {
                 target = connect(process.env.NEW_DATABASE_URL);
+                await target.query(TABLE);
+                await lock(target);
                 await move(target, process.env.DATABASE_URL);
                 pool = target;
                 moved = true;
