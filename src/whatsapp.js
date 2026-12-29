@@ -19,7 +19,15 @@ class VoltageWhatsApp {
         this.pairingRequested = false;
         this.baileys = null;
         this.qrReady = null;
-        this.logger = pino({ level: "silent" });
+        // Silent, except for contact and chat-setting sync problems.
+        this.logger = pino({
+            level: "warn",
+            hooks: {
+                logMethod(args, method) {
+                    if (args.some(a => typeof a === "string" && /app.?state/i.test(a))) method.apply(this, args);
+                }
+            }
+        });
     }
 
     async start(number = null) {
@@ -98,7 +106,7 @@ class VoltageWhatsApp {
 
             // Contacts saved on the phone are never greeted as strangers.
             const saved = list => {
-                require("./book").learn(list).catch(e => console.error("[Voltage] Book:", e.message));
+                require("./book").learn(list, sock.signalRepository?.lidMapping).catch(e => console.error("[Voltage] Book:", e.message));
                 const ids = list.filter(c => c.name).flatMap(c => [c.id, c.lid, c.phoneNumber]).filter(Boolean);
                 if (ids.length) dmwelcome.markKnown(ids).catch(e => console.error("[Voltage] Contacts:", e.message));
             };

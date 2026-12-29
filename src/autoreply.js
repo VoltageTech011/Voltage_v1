@@ -38,8 +38,7 @@ async function eligible({ sock, ids, alert }) {
     // Ask for the whole address book once per start: a half-filled one would miss friends.
     if (!synced) {
         synced = true;
-        await book.sync(sock).then(n => console.log(`[Voltage] Address book: ${n} saved contacts.`),
-            e => console.error("[Voltage Book]", e.message));
+        await book.sync(sock).catch(e => console.error("[Voltage Book]", e.message));
     }
     const saved = await book.search("");
     if (!saved.length) {

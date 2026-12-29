@@ -12,13 +12,27 @@ const save = () => {
     timer.unref?.();
 };
 
-async function learn(contacts) {
+// What the last sync actually received, in numbers only.
+const seen = { received: 0, named: 0, hidden: 0 };
+
+// WhatsApp often files a contact under a hidden ID (@lid) rather than the number.
+async function learn(contacts, lids) {
     await load();
     let changed = false;
     for (const c of contacts || []) {
+        seen.received++;
         const name = String(c.name || "").trim().slice(0, 60);
-        const jid = [c.phoneNumber, c.id].map(bare).find(id => id.endsWith("@s.whatsapp.net"));
-        if (name && jid && book[jid] !== name && Object.keys(book).length < 5000) { book[jid] = name; changed = true; }
+        if (!name) continue;
+        seen.named++;
+        const ids = [c.phoneNumber, c.id, c.lid].map(bare);
+        const hidden = ids.find(id => id.endsWith("@lid"));
+        let phone = ids.find(id => id.endsWith("@s.whatsapp.net"));
+        if (!phone && hidden && lids) phone = bare(await lids.getPNForLID(hidden).catch(() => null)) || undefined;
+        if (!phone && hidden) seen.hidden++;
+        // Both are kept, so a saved friend is recognised whichever one a message comes from.
+        for (const jid of [phone, hidden]) {
+            if (jid && book[jid] !== name && Object.keys(book).length < 10000) { book[jid] = name; changed = true; }
+        }
     }
     if (changed) save();
 }
@@ -27,8 +41,13 @@ async function learn(contacts) {
 const plain = text => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 async function entries() {
-    return Object.entries(await load()).map(([jid, name]) => ({ jid, name, key: plain(name) })).filter(e => e.key);
+    const all = Object.entries(await load()).map(([jid, name]) => ({ jid, name, key: plain(name) })).filter(e => e.key);
+    // A hidden ID is only listed when its number is unknown.
+    const numbered = new Set(all.filter(e => !e.jid.endsWith("@lid")).map(e => e.key));
+    return all.filter(e => !e.jid.endsWith("@lid") || !numbered.has(e.key));
 }
+
+const label = jid => jid.endsWith("@lid") ? "number hidden" : "+" + jid.split("@")[0];
 
 // The saved name that starts `text`, and what is left after it.
 async function match(text) {
@@ -51,10 +70,14 @@ async function search(query) {
 
 // Asks WhatsApp to send the phone's address book again.
 async function sync(sock) {
+    Object.assign(seen, { received: 0, named: 0, hidden: 0 });
     await sock.authState.keys.set({ "app-state-sync-version": { critical_unblock_low: null } });
     await sock.resyncAppState(["critical_unblock_low"], true);
     await new Promise(resolve => setTimeout(resolve, 3000));
-    return Object.keys(await load()).length;
+    const version = (await sock.authState.keys.get?.("app-state-sync-version", ["critical_unblock_low"]))?.critical_unblock_low?.version;
+    const total = (await entries()).length;
+    console.log(`[Voltage] Contact sync: version ${version || 0}, received ${seen.received}, named ${seen.named}, hidden ${seen.hidden}, saved ${total}.`);
+    return total;
 }
 
-module.exports = { learn, match, search, sync };
+module.exports = { learn, match, search, sync, label };

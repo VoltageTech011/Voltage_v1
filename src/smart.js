@@ -101,7 +101,7 @@ async function person(text) {
     }
     const { found, rest } = await book.match(text);
     if (!found.length) return { error: `I can't find "${text.split(" ")[0]}" in your contacts. Try .book sync, or use the number.` };
-    if (found.length > 1) return { error: `Which one?\n${found.slice(0, 10).map(f => `• ${f.name} (+${f.jid.split("@")[0]})`).join("\n")}\nUse the full saved name or the number.` };
+    if (found.length > 1) return { error: `Which one?\n${found.slice(0, 10).map(f => `• ${f.name} (${book.label(f.jid)})`).join("\n")}\nUse the full saved name or the number.` };
     return { jid: found[0].jid, label: found[0].name, rest };
 }
 
@@ -221,7 +221,7 @@ async function run(name, c) {
             const text = (to.rest.replace(/^(?:saying|that)\s+/i, "") || c.quoted).slice(0, 600);
             if (!text) return reply(`What should the voice note say? ${p}vnto ${to.label} I'm on my way`);
             await send({ audio: await voice.speak(text), mimetype: "audio/ogg; codecs=opus", ptt: true }, { to: to.jid, raw: true });
-            return reply(`🎙️ Voice note sent to ${to.label} (+${to.jid.split("@")[0]}) ✅`);
+            return reply(`🎙️ Voice note sent to ${to.label} (${book.label(to.jid)}) ✅`);
         }
         case "book": {
             if (first === "sync") {
@@ -230,7 +230,7 @@ async function run(name, c) {
             }
             const found = await book.search(arg);
             if (!found.length) return reply(`No match. Try ${p}book sync`);
-            return c.toSelf({ text: `📇 *${found.length} contact(s)*\n${found.slice(0, 30).map(f => `${f.name}: +${f.jid.split("@")[0]}`).join("\n")}${found.length > 30 ? "\n…search by name for the rest" : ""}` });
+            return c.toSelf({ text: `📇 *${found.length} contact(s)*\n${found.slice(0, 30).map(f => `${f.name}: ${book.label(f.jid)}`).join("\n")}${found.length > 30 ? "\n…search by name for the rest" : ""}` });
         }
     }
 }
