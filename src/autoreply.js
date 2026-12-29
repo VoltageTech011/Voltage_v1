@@ -7,7 +7,7 @@ const bare = jid => String(jid || "").replace(/:\d+(?=@)/, "");
 const AWAY = 6 * 3600000;   // how long it stays out after he types in that chat
 const LIMIT = 20;           // replies per person in that time, so bots can't loop it
 const counts = new Map();
-let state = null, synced = false, warned = false;
+let state = null, synced = null, warned = false;
 
 const load = async () => (state ||= await store.getJson("autoreply", { on: true, paused: {} }));
 const save = () => store.setJson("autoreply", state);
@@ -36,10 +36,9 @@ async function eligible({ sock, ids, alert }) {
     if (!phone || mine.some(id => state.paused[id] > Date.now())) return false;
 
     // Ask for the whole address book once per start: a half-filled one would miss friends.
-    if (!synced) {
-        synced = true;
-        await book.sync(sock).catch(e => console.error("[Voltage Book]", e.message));
-    }
+    // Shared, so a second message waits for the same sync and can't overtake the first.
+    synced ||= book.sync(sock).catch(e => console.error("[Voltage Book]", e.message));
+    await synced;
     const saved = await book.search("");
     if (!saved.length) {
         if (!warned) {
@@ -52,9 +51,11 @@ async function eligible({ sock, ids, alert }) {
 
     const recent = (counts.get(phone) || []).filter(at => Date.now() - at < AWAY);
     if (recent.length >= LIMIT) return false;
-    if (!recent.length) await alert(`🤖 I'm replying to +${phone.split("@")[0]} (not saved). Type in that chat and I'll step back.`);
     counts.set(phone, [...recent, Date.now()]);
     if (counts.size > 1000) counts.clear();
+    // Not awaited: a slow note to him would let their next message overtake this one.
+    if (!recent.length) alert(`🤖 I'm replying to +${phone.split("@")[0]} (not saved). Type in that chat and I'll step back.`)
+        .catch(e => console.error("[Voltage Auto]", e.message));
     return true;
 }
 

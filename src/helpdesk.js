@@ -44,6 +44,7 @@ const MORE = {
     iam: ["Daniel, his cousin, 14 May", "introduce myself"], birthday: ["Daniel 14 May", "date"], afk: ["sleeping", "away busy"],
     catchup: ["", "missed summary"], gcstats: ["", "activity active members"], watch: ["giveaway", "alert keyword notify"],
     giveaway: ["1k airtime", "raffle winner"], antilink: ["on", "links spam"], slowmode: ["30", "flood fast"],
+    play: ["turbulence by asake", "song music audio"], tkdl: ["(tiktok link)", "tiktok video download save"],
     autoreply: ["on", "auto reply unsaved new chats"], dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],
     ocr: ["(reply to photo)", "read text image"], summarize: ["(reply to file)", "shorten document"], transcribe: ["(reply to voice note)", "voice to text"],

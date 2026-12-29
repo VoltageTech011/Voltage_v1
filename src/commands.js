@@ -34,6 +34,7 @@ const extras = require("./extras");
 const wa = require("./wa");
 const maker = require("./maker");
 const smart = require("./smart");
+const music = require("./music");
 const style = require("./style");
 const files = require("./files");
 const sites = require("./sites");
@@ -521,6 +522,13 @@ async function handleMessage(sock, message, baileys, forced) {
                 await reply(`🌐 *Live:* ${sites.base()}${page.path}\n\nAnyone with the link can open it. Remove it with ${p}tourl del ${page.id}`);
             }
             return;
+        }
+        if (music.NAMES.includes(name)) {
+            return void await music.run(name, {
+                p, reply, arg: text.slice(p.length).trim().slice(rawName.length).trim(),
+                quoted: textOf(unwrap(content.extendedTextMessage?.contextInfo?.quotedMessage)).trim(),
+                sendFile: value => send(sock, jid, value, { quoted: message }, true)
+            });
         }
         if (smart.NAMES.includes(name)) {
             const self = bare(sock.user?.id);

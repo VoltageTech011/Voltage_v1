@@ -34,12 +34,39 @@ const voiceChats = async () => (voiced ||= new Set(await store.getJson("voicecha
 const chats = async () => (enabled ||= new Set(await store.getJson("autochats", [])));
 
 function remember(jid, line) {
-    const log = [...(transcripts.get(jid) || []), line.slice(0, 250)].slice(-24);
+    const log = [...(transcripts.get(jid) || []), line.slice(0, 250)].slice(-40);
     transcripts.delete(jid);
     transcripts.set(jid, log);
     if (transcripts.size > 200) transcripts.delete(transcripts.keys().next().value);
     memory.keep(jid, log);
     memory.learn(jid, line.slice(0, 250)).catch(e => console.error("[Voltage Memory]", e.message));
+}
+
+// Every direct message is noted, answered or not, so a reply later knows what was going on.
+// Held in memory only until Voltage is actually in the chat.
+const turns = new Map(); // chat -> messages seen
+async function note(jid, name, text) {
+    await memory.restore(jid, transcripts);
+    const log = [...(transcripts.get(jid) || []), `${name}: ${text}`.slice(0, 250)].slice(-40);
+    transcripts.delete(jid);
+    transcripts.set(jid, log);
+    if (transcripts.size > 200) transcripts.delete(transcripts.keys().next().value);
+    bump(jid);
+}
+
+function bump(jid) {
+    const turn = (turns.get(jid) || 0) + 1;
+    turns.set(jid, turn);
+    if (turns.size > 500) turns.delete(turns.keys().next().value);
+    return turn;
+}
+
+// People send a thought in pieces. Wait, and answer only after the last one.
+const PAUSE = () => Number(process.env.VOLTAGE_TYPING_WAIT ?? 5000);
+async function lastWord(jid) {
+    const turn = bump(jid);
+    await new Promise(resolve => setTimeout(resolve, PAUSE()));
+    return turns.get(jid) === turn;
 }
 
 function tooFast(jid) {
@@ -54,6 +81,7 @@ function tooFast(jid) {
 // Returns true when the message was for Voltage.
 async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run, auto }) {
     if (!text) return false;
+    if (owner && !isGroup) bump(jid); // he's in the chat: drop any reply still waiting
     const set = await chats();
     const spoken = await voiceChats();
 
@@ -86,6 +114,7 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
     const past = transcripts.get(jid) || [];
     const line = `${name}${quoted ? ` (replying to ${quoted.name}: "${quoted.text.slice(0, 60)}")` : ""}: ${text}`;
     if (on || called || isGroup) remember(jid, line);
+    else await note(jid, name, text);
 
     // In groups it has taken over, Voltage defends its brother and now and then joins the banter.
     let extra = "";
@@ -101,7 +130,7 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
         }
     }
     if (auto && !set.has(jid)) {
-        extra = "\n(This person isn't saved in Voltage Lord's phone and you're answering while he's away. Say you're Voltage if it's your first reply, find out who they are and what they need. Share nothing private about him, promise nothing for him, and never send money, codes or passwords.)";
+        extra = "\n(This person isn't saved in Voltage Lord's phone and you're answering while he's away. Say you're Voltage if it's your first reply, find out who they are and what they need. No roasting. Share nothing private about him, promise nothing for him, and never send money, codes or passwords.)";
     }
     // Someone sounding low in a chat it's handling: Voltage Lord should know.
     if (on && !owner && !isGroup && SERIOUS.test(text) && alert && Date.now() - (upset.get(jid) || 0) > 3600000) {
@@ -111,6 +140,7 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
     }
     if (!called) return false;
     if (tooFast(jid)) return true;
+    if (on && !isGroup && !owner && !await lastWord(jid)) return true;
 
     try {
         let answer = await chat({
@@ -118,7 +148,7 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
             about: [owner ? await contacts.mentionedIn(text) : speaker.about,
                 await memory.summary(jid).then(m => m && "Earlier in this chat: " + m),
                 await knowledge.relevant(text, owner, 700).then(n => n && "Voltage Lord's notes: " + n)].filter(Boolean).join("\n"),
-            chatMode: true, transcript: past, commands: Boolean(run) && !extra, group: isGroup,
+            chatMode: true, transcript: on && !isGroup ? (transcripts.get(jid) || []).slice(0, -1) : past, commands: Boolean(run) && !extra, group: isGroup,
             notes: !owner && speaker.known, rage: !owner && rage.active(jid),
             stickers: sendSticker && !spoken.has(jid) ? await stickers.moods() : undefined
         });

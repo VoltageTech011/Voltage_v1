@@ -260,7 +260,9 @@
   "call": "2026-12-27",
   "vnto": "2026-12-27",
   "book": "2026-12-27",
-  "autoreply": "2026-12-28"
+  "autoreply": "2026-12-28",
+  "play": "2026-12-29",
+  "tkdl": "2026-12-29"
  },
  "changelog": [
   {
@@ -322,6 +324,10 @@
   {
    "date": "2026-12-28",
    "items": "I now auto reply to numbers you haven't saved, and step back when you type. .autoreply off stops it."
+  },
+  {
+   "date": "2026-12-29",
+   "items": ".play finds a song, .tkdl saves a TikTok, and I follow conversations much better."
   }
  ]
 }

@@ -18,7 +18,7 @@ function keep(jid, log) {
     clearTimeout(pending.get(jid));
     const timer = setTimeout(() => {
         pending.delete(jid);
-        store.setJson("chatlog:" + jid, log.slice(-24)).catch(e => console.error("[Voltage Memory]", e.message));
+        store.setJson("chatlog:" + jid, log.slice(-40)).catch(e => console.error("[Voltage Memory]", e.message));
     }, 5000);
     timer.unref?.();
     pending.set(jid, timer);

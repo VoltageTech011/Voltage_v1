@@ -99,6 +99,7 @@ const CATEGORIES = [
         ["search", "question", "Live web answer"], ["think", "question", "Think twice"], ["look", "", "Read any file"], ["learn", "rule", "Teach a habit"],
         ["learnt", "", "What I've learnt"], ["teach", "notes", "Save knowledge"], ["kb", "question", "Ask your notes"], ["memory", "", "What I remember"], ["task", "steps", "Do several steps"]]],
     ["REACH", "Reach People", [["call", "name", "Send a call link"], ["vnto", "name text", "Voice note them"], ["book", "name", "Your contacts"]]],
+    ["MUSIC", "Music & TikTok", [["play", "song", "Find a song"], ["tkdl", "link", "Save a TikTok"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],
         ["hangman", "", "Word game"], ["tictactoe", "", "X and O"], ["answer", "x", "Play your move"],
@@ -114,7 +115,7 @@ const CATEGORIES = [
 
 const map = fn => CATEGORIES.map(fn);
 
-const ICONS = { GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", SMART: "🧠", REACH: "📞", PROFILE: "🪪", STATUS: "📸", GROUPPLUS: "🧩", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+const ICONS = { MUSIC: "🎵", GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", SMART: "🧠", REACH: "📞", PROFILE: "🪪", STATUS: "📸", GROUPPLUS: "🧩", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {
