@@ -4,6 +4,7 @@ const gemini = require("./gemini");
 const brains = require("./brains");
 const voice = require("./voice");
 const book = require("./book");
+const calls = require("./calls");
 const contacts = require("./contacts");
 const memory = require("./memory");
 const knowledge = require("./knowledge");
@@ -208,12 +209,27 @@ async function run(name, c) {
         case "call": {
             const video = /^video\s+/i.test(arg);
             const to = await person(arg.replace(/^video\s+/i, ""));
-            if (!arg || to.error) return reply(to.error || `Use ${p}call Daniel, or ${p}call video Daniel`);
+            if (!arg || to.error) return reply(to.error || `Use ${p}call Daniel tell him I'm running late`);
+            const message = to.rest.replace(/^(?:for me\b)?[\s,:-]*(?:and\s+)?(?:(?:tell (?:him|her|them)|say(?:ing)?)(?:\s+that)?|that)?\s*/i, "").slice(0, 600);
+            if (!video && message) {
+                const audio = await voice.speak(`Hello, this is Voltage, calling for Voltage Lord. ${message}`);
+                await reply(`📞 Calling ${to.label} (${book.label(to.jid)})…`);
+                // Not awaited: a call takes a minute and other messages shouldn't wait for it.
+                calls.ring(sock, to.jid, audio).then(async result => {
+                    if (result === "spoken") return reply(`✅ ${to.label} picked up and I passed your message.`);
+                    if (result === "busy") return reply("I'm already on a call. Try again in a minute.");
+                    await send({ audio, mimetype: "audio/ogg; codecs=opus", ptt: true }, { to: to.jid, raw: true });
+                    return reply(result === "unanswered"
+                        ? `${to.label} didn't pick up, so I sent it as a voice note.`
+                        : `The call didn't connect, so I sent ${to.label} a voice note instead.`);
+                }).catch(e => console.error("[Voltage Call]", e.message));
+                return;
+            }
             const token = await sock.createCallLink(video ? "video" : "audio");
             if (!token) return reply("WhatsApp didn't give me a call link. Try again.");
             const link = `https://call.whatsapp.com/${video ? "video" : "voice"}/${token}`;
             await send({ text: `📞 Voltage Lord wants a ${video ? "video" : "voice"} call with you. Tap to join:\n${link}` }, { to: to.jid });
-            return c.toSelf({ text: `📞 Sent ${to.label} a call link. Join here:\n${link}\n\n_I can't ring a phone or talk on a call from a linked device._` });
+            return c.toSelf({ text: `📞 Sent ${to.label} a call link. Join here:\n${link}\n\n_Add a message and I'll ring and say it myself: ${p}call ${to.label} I'm on my way_` });
         }
         case "vnto": {
             const to = await person(arg);

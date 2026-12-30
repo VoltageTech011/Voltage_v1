@@ -109,7 +109,7 @@ function worded(body, owner) {
         if ((m = /^(?:write|draft|compose)(?: me)?(?: an?| the| some)? (.{3,})$/is.exec(body))) return "write " + m[1];
     }
     if (!owner) return null;
-    if ((m = /^(?:video )?call (?!me\b|it\b|this\b|that\b)(.{2,60}?)(?: for me)?[.!]*$/i.exec(body))) return `call ${/^video/i.test(body) ? "video " : ""}${m[1]}`;
+    if ((m = /^(?:video )?call (?!me\b|it\b|this\b|that\b)(.{2,300}?)(?: for me)?[.!]*$/i.exec(body))) return `call ${/^video/i.test(body) ? "video " : ""}${m[1]}`;
     if ((m = /^(?:send )?(?:a )?(?:voice ?note|vn) (?:to|for) (.+)$/is.exec(body)) || (m = /^send (.+?) a (?:voice ?note|vn)(?: saying| that)? (.+)$/is.exec(body))) return "vnto " + [m[1], m[2]].filter(Boolean).join(" ");
     if (/^(?!never ?mind)(?:from now on|never|always|don'?t (?:say|talk|call|use|reply|send|type)|stop (?:saying|calling|using|typing))\b.{4,}/i.test(body)) return "learn " + body;
     if (/^(?:where am i(?: now| right now)?|where i dey|where(?:'?s| is| dey) my phone|(?:find|locate|track) my phone|my location)\s*[?!.]*$/i.test(body)) return "phonelocate";
