@@ -94,7 +94,7 @@ const CATEGORIES = [
         ["channel", "", "Channels"], ["anticall", "on/off", "Reject calls"], ["autoreact", "on/off", "React to chats"]]],
     ["GROUPPLUS", "Group Extras", [
         ["requests", "", "Join requests"], ["approve", "all", "Let them in"], ["joingc", "link", "Join a group"], ["linkinfo", "link", "Preview a group"],
-        ["gcpp", "", "Group photo"], ["addmode", "admins", "Who can add"], ["hidetag", "text", "Silent tag all"]]],
+        ["gcpp", "", "Group photo"], ["addmode", "admins", "Who can add"], ["hidetag", "text", "Silent tag all"], ["sharehistory", "on/off", "History to new members"]]],
     ["SMART", "Smart", [
         ["search", "question", "Live web answer"], ["think", "question", "Think twice"], ["look", "", "Read any file"], ["learn", "rule", "Teach a habit"],
         ["learnt", "", "What I've learnt"], ["teach", "notes", "Save knowledge"], ["kb", "question", "Ask your notes"], ["memory", "", "What I remember"], ["task", "steps", "Do several steps"]]],

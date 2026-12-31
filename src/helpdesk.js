@@ -10,7 +10,7 @@ const canonical = name => ALIASES[name] || name;
 
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
     "backup", "restore", "addsticker", "stickers", "clearstickers", "tell", "schedule", "scheduled", "unschedule", "birthday",
-    "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "autoreply", "dmwelcome",
+    "birthdays", "creategc", "catchup", "watch", "unwatch", "watching", "autotyping", "blocklist", "rage", "calm", "sharehistory", "autoreply", "dmwelcome",
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
@@ -45,6 +45,7 @@ const MORE = {
     catchup: ["", "missed summary"], gcstats: ["", "activity active members"], watch: ["giveaway", "alert keyword notify"],
     giveaway: ["1k airtime", "raffle winner"], antilink: ["on", "links spam"], slowmode: ["30", "flood fast"],
     answercalls: ["on", "answer pick up calls when busy away afk"],
+    sharehistory: ["on", "group message history new members invite"],
     play: ["turbulence by asake", "song music audio"], tkdl: ["(tiktok link)", "tiktok video download save"],
     autoreply: ["on", "auto reply unsaved new chats"], dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],

@@ -16,6 +16,7 @@ const games = require("./games");
 const contacts = require("./contacts");
 const afk = require("./afk");
 const answer = require("./answer");
+const grouphistory = require("./grouphistory");
 const natural = require("./natural");
 const social = require("./social");
 const members = require("./members");
@@ -104,6 +105,7 @@ async function handleMessage(sock, message, baileys, forced) {
 
     let owner = Boolean(message.key.fromMe);
     const isGroup = jid.endsWith("@g.us");
+    if (isGroup && !forced) await grouphistory.keep(message, baileys).catch(e => console.error("[Voltage History]", e.message));
     const sender = isGroup ? message.key.participant : jid;
     const senderIds = [sender, isGroup ? message.key.participantAlt : message.key.remoteJidAlt];
     if (ownerNumber()) {
@@ -752,7 +754,11 @@ async function handleMessage(sock, message, baileys, forced) {
 }
 
 const handleCalls = async (sock, calls) => await control.paused() ? undefined : wa.onCall(sock, calls, send);
-const handleParticipants = async (sock, event) => await control.paused() ? undefined : moderation.participants(sock, event, send);
+const handleParticipants = async (sock, event) => {
+    if (await control.paused()) return;
+    await moderation.participants(sock, event, send);
+    await grouphistory.share(sock, event, note => send(sock, bare(sock.user?.id), { text: note }));
+};
 
 // The backup holds private data, so it only ever goes to your own chat.
 async function sendBackup(sock) {
