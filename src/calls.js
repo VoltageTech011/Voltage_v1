@@ -42,7 +42,7 @@ const api = {
             call.subscribe(player);
             await new Promise(resolve => setTimeout(resolve, 1000)); // let them say hello
             player.play(voip.createAudioResource(file));
-            await voip.entersState(player, voip.AudioPlayerStatus.Idle, 90000);
+            await voip.entersState(player, voip.AudioPlayerStatus.Idle, 60000);
             await new Promise(resolve => setTimeout(resolve, 1500));
             return "spoken";
         } catch (error) {

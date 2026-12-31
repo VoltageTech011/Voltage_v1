@@ -9,7 +9,15 @@ const brains = require("./brains");
 const calls = require("./calls");
 
 const listening = new WeakSet();
-const tune = { ring: 12000, limit: 180000, quiet: 25000, connect: 10000 };
+// Each call gets one minute after the greeting, to spare the AI quota.
+const tune = { ring: 12000, minute: 60000, warn: 15000, greeting: 15000, quiet: 20000, connect: 10000 };
+
+// The fixed lines are spoken once and reused, so they cost nothing after the first call.
+const clips = new Map();
+async function clip(text) {
+    if (!clips.has(text)) clips.set(text, await voice.speak(text));
+    return clips.get(text);
+}
 let owner = null; // { sock, note, message }
 
 const enabled = async () => await store.get("answercalls") !== "off";
@@ -41,13 +49,13 @@ function wav(pcm) {
     return Buffer.concat([head, pcm]);
 }
 
-const brief = (name, reason) => `You are Voltage, Voltage Lord's AI assistant, answering his WhatsApp voice call because he is busy${reason ? ` (his note: ${reason})` : ""}. The caller is saved as "${name}". Open by saying he's busy, that you're his AI assistant, and ask how you can help or what to tell him. Speak like a warm, relaxed Nigerian, in the caller's language, one or two short sentences at a time, and listen. Get what they need, ask when they want a call back if it matters, and repeat the important part. Never share his location, number, plans or anything private. Promise nothing for him, and never agree to send money or codes. When they're done, say you'll pass it on and say goodbye.`;
+const brief = (name, reason) => `You are Voltage, Voltage Lord's AI assistant, answering his WhatsApp voice call because he is busy${reason ? ` (his note: ${reason})` : ""}. The caller is saved as "${name}". Open by saying he's busy, that you're his AI assistant, that they have one minute, and ask what to tell him. The one minute starts after your greeting. Speak like a warm, relaxed Nigerian, in the caller's language, one or two short sentences at a time, and listen. Get what they need, ask when they want a call back if it matters, and repeat the important part. Never share his location, number, plans or anything private. Promise nothing for him, and never agree to send money or codes. When they're done, say you'll pass it on and say goodbye.`;
 
 // A live two-way conversation. Resolves with what was said, or null if the voice never started.
 function live(voip, call, player, system) {
     return new Promise(resolve => {
         const lines = [];
-        let out, spoke = false, done = false, said = "", heard = "", playsUntil = 0, lastSound = Date.now(), incoming = null, pending = [];
+        let out, spoke = false, done = false, said = "", heard = "", playsUntil = 0, lastSound = Date.now(), incoming = null, pending = [], from = 0, warned = false;
         const socket = new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${process.env.GEMINI_API_KEY}`);
         socket.binaryType = "arraybuffer";
         const send = value => socket.readyState === 1 && socket.send(JSON.stringify(value));
@@ -75,7 +83,14 @@ function live(voip, call, player, system) {
         const started = Date.now();
         const watch = setInterval(() => {
             const now = Date.now();
-            if ((!spoke && now - started > tune.connect) || now - started > tune.limit
+            // The minute starts when the greeting has played, or shortly after if that's never signalled.
+            if (!from && spoke && now - started > tune.greeting) from = now;
+            const used = from ? now - from : 0;
+            if (!warned && from && used >= tune.minute - tune.warn) {
+                warned = true;
+                send({ realtimeInput: { text: "(About 15 seconds left. Tell the caller that now, and ask for anything else in one short sentence.)" } });
+            }
+            if ((!spoke && now - started > tune.connect) || used >= tune.minute
                 || (spoke && now - Math.max(lastSound, playsUntil) > tune.quiet)) finish();
         }, 250);
         call.once("ended", finish);
@@ -117,33 +132,41 @@ function live(voip, call, player, system) {
             if (content.turnComplete) {
                 const bye = /\b(bye|goodbye)\b/i.test(said);
                 flush();
+                if (!from && spoke) from = Math.max(Date.now(), playsUntil);
                 if (bye) setTimeout(finish, Math.max(0, playsUntil - Date.now()) + 1500);
             }
         };
     });
 }
 
-// The fallback: say he's busy, record them until they stop, and write it down.
-async function takeMessage(voip, call, player) {
-    const greeting = await voice.speak("Hi, this is Voltage, Voltage Lord's assistant. He's busy right now. Tell me your message and I'll pass it on.");
+async function say(voip, player, text) {
     const file = require("path").join(require("os").tmpdir(), `voltage-answer-${Date.now()}.ogg`);
     const fs = require("fs/promises");
-    await fs.writeFile(file, greeting);
+    await fs.writeFile(file, await clip(text));
     try {
         player.play(voip.createAudioResource(file));
         await voip.entersState(player, voip.AudioPlayerStatus.Idle, 30000);
     } finally {
         await fs.rm(file, { force: true });
     }
+}
+
+// The fallback: say he's busy, record them for up to a minute, and write it down.
+async function takeMessage(voip, call, player) {
+    await say(voip, player, "Hi, this is Voltage, Voltage Lord's assistant. He's busy right now. You have one minute. Tell me your message and I'll pass it on.");
     const frames = [];
     const stream = call.receiver.subscribe();
     await new Promise(resolve => {
-        let spoken = false, last = Date.now();
+        let spoken = false, warned = false, last = Date.now();
         const started = Date.now();
         const stop = () => { clearInterval(watch); stream.destroy(); resolve(); };
         const watch = setInterval(() => {
-            const now = Date.now();
-            if (now - started > 45000 || (spoken && now - last > 4000) || (!spoken && now - started > 12000)) stop();
+            const now = Date.now(), used = now - started;
+            if (!warned && used >= tune.minute - tune.warn) {
+                warned = true;
+                say(voip, player, "About fifteen seconds left.").catch(e => console.error("[Voltage Answer]", e.message));
+            }
+            if (used >= tune.minute || (spoken && now - last > 5000) || (!spoken && used > 12000)) stop();
         }, 250);
         stream.on("data", frame => { frames.push(frame); if (loud(frame)) { spoken = true; last = Date.now(); } });
         call.once("ended", stop);

@@ -236,7 +236,7 @@ async function run(name, c) {
             if (value === "on" || value === "off") await store.set("answercalls", value);
             return reply(await store.get("answercalls") === "off"
                 ? `I won't answer calls. ${p}answercalls on starts it.`
-                : `While you're ${p}afk I answer your calls after 12 seconds, talk to them and send you what they said.`);
+                : `While you're ${p}afk I answer your calls after 12 seconds, talk to them for one minute and send you what they said.`);
         }
         case "vnto": {
             const to = await person(arg);
