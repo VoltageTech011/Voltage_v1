@@ -262,7 +262,8 @@
   "book": "2026-12-27",
   "autoreply": "2026-12-28",
   "play": "2026-12-29",
-  "tkdl": "2026-12-29"
+  "tkdl": "2026-12-29",
+  "answercalls": "2027-01-01"
  },
  "changelog": [
   {
@@ -332,6 +333,10 @@
   {
    "date": "2026-12-30",
    "items": ".call now rings someone and speaks your message."
+  },
+  {
+   "date": "2027-01-01",
+   "items": "While you're AFK I now answer calls, talk to the caller and tell you what they said."
   }
  ]
 }

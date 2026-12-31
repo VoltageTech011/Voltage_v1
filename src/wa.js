@@ -105,6 +105,7 @@ const warned = new Map();
 async function onCall(sock, calls, send) {
     for (const call of calls || []) {
         if (call.status !== "offer" || call.isGroup || await store.get("anticall") !== "on") continue;
+        if (await require("./answer").willAnswer(sock)) continue;
         await sock.rejectCall(call.id, call.from);
         if (Date.now() - (warned.get(call.from) || 0) < 600000) continue;
         warned.set(call.from, Date.now());

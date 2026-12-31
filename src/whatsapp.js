@@ -237,6 +237,7 @@ class VoltageWhatsApp {
             );
 
             console.log("[Voltage] WhatsApp connected.");
+            commands.handleConnected(sock).catch(e => console.error("[Voltage Answer]", e.message));
             console.log(
                 `[Voltage] Connected number: ${this.connectedNumber || "unknown"}`
             );

@@ -14,7 +14,7 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "introduce", "members", "health", "settings", "why", "top", "disable", "enable", "permit", "pause", "resume", "delete",
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
-    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo", "tourl", "learn", "learnt", "teach", "kb", "memory", "task", "call", "vnto", "book", "awake", "mystyle",
+    "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo", "tourl", "learn", "learnt", "teach", "kb", "memory", "task", "call", "vnto", "book", "answercalls", "awake", "mystyle",
     "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats", "requests", "approve", "gcpp", "addmode", "hidetag"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
@@ -44,6 +44,7 @@ const MORE = {
     iam: ["Daniel, his cousin, 14 May", "introduce myself"], birthday: ["Daniel 14 May", "date"], afk: ["sleeping", "away busy"],
     catchup: ["", "missed summary"], gcstats: ["", "activity active members"], watch: ["giveaway", "alert keyword notify"],
     giveaway: ["1k airtime", "raffle winner"], antilink: ["on", "links spam"], slowmode: ["30", "flood fast"],
+    answercalls: ["on", "answer pick up calls when busy away afk"],
     play: ["turbulence by asake", "song music audio"], tkdl: ["(tiktok link)", "tiktok video download save"],
     autoreply: ["on", "auto reply unsaved new chats"], dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],

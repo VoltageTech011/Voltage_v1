@@ -15,6 +15,7 @@ const moderation = require("./moderation");
 const games = require("./games");
 const contacts = require("./contacts");
 const afk = require("./afk");
+const answer = require("./answer");
 const natural = require("./natural");
 const social = require("./social");
 const members = require("./members");
@@ -369,6 +370,7 @@ async function handleMessage(sock, message, baileys, forced) {
             if (!owner) return reply("Only the owner can use AFK.");
             if (name === "back") return reply("You're not AFK.");
             await afk.start(text.slice(p.length).trim().slice(rawName.length).trim());
+                await startAnswering(sock);
             return reply("💤 *AFK on.* I'll tell people you're away. Send any message to come back.");
         }
 
@@ -761,6 +763,12 @@ async function sendBackup(sock) {
     }, undefined, true);
 }
 
+// Listens for calls so they can be answered while he's AFK.
+const startAnswering = sock => answer.start(sock,
+    note => send(sock, bare(sock.user?.id), { text: note }),
+    (to, text) => send(sock, to, { text }, undefined, true));
+const handleConnected = async sock => { if (await afk.get()) await startAnswering(sock); };
+
 async function sendDueReminders(sock) {
     const self = bare(sock.user?.id);
     const note = text => send(sock, self, { text });
@@ -801,4 +809,4 @@ async function sendDueReminders(sock) {
     }
 }
 
-module.exports = { handleMessage, handleParticipants, handleCalls, sendDueReminders };
+module.exports = { handleMessage, handleParticipants, handleCalls, handleConnected, sendDueReminders };

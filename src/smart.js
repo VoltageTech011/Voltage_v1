@@ -9,7 +9,7 @@ const contacts = require("./contacts");
 const memory = require("./memory");
 const knowledge = require("./knowledge");
 
-const NAMES = ["search", "think", "look", "learn", "learnt", "teach", "kb", "memory", "task", "call", "vnto", "book"];
+const NAMES = ["search", "think", "look", "learn", "learnt", "teach", "kb", "memory", "task", "call", "vnto", "book", "answercalls"];
 const EVERYONE = new Set(["search", "think", "look"]);
 const uses = new Map();
 const plans = new Map();
@@ -230,6 +230,13 @@ async function run(name, c) {
             const link = `https://call.whatsapp.com/${video ? "video" : "voice"}/${token}`;
             await send({ text: `📞 Voltage Lord wants a ${video ? "video" : "voice"} call with you. Tap to join:\n${link}` }, { to: to.jid });
             return c.toSelf({ text: `📞 Sent ${to.label} a call link. Join here:\n${link}\n\n_Add a message and I'll ring and say it myself: ${p}call ${to.label} I'm on my way_` });
+        }
+        case "answercalls": {
+            const value = arg.trim().toLowerCase();
+            if (value === "on" || value === "off") await store.set("answercalls", value);
+            return reply(await store.get("answercalls") === "off"
+                ? `I won't answer calls. ${p}answercalls on starts it.`
+                : `While you're ${p}afk I answer your calls after 12 seconds, talk to them and send you what they said.`);
         }
         case "vnto": {
             const to = await person(arg);

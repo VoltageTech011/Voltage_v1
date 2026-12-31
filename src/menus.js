@@ -98,7 +98,7 @@ const CATEGORIES = [
     ["SMART", "Smart", [
         ["search", "question", "Live web answer"], ["think", "question", "Think twice"], ["look", "", "Read any file"], ["learn", "rule", "Teach a habit"],
         ["learnt", "", "What I've learnt"], ["teach", "notes", "Save knowledge"], ["kb", "question", "Ask your notes"], ["memory", "", "What I remember"], ["task", "steps", "Do several steps"]]],
-    ["REACH", "Reach People", [["call", "name message", "Ring and speak it"], ["vnto", "name text", "Voice note them"], ["book", "name", "Your contacts"]]],
+    ["REACH", "Reach People", [["call", "name message", "Ring and speak it"], ["vnto", "name text", "Voice note them"], ["answercalls", "on/off", "Answer when AFK"], ["book", "name", "Your contacts"]]],
     ["MUSIC", "Music & TikTok", [["play", "song", "Find a song"], ["tkdl", "link", "Save a TikTok"]]],
     ["GAMES", "Games", [
         ["trivia", "", "Quiz"], ["riddle", "", "Brain teaser"], ["guess", "", "Find the number"],

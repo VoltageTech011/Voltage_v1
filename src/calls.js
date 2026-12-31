@@ -13,6 +13,16 @@ const api = {
         return import("baileys-voip");
     },
 
+    // One manager per connection, shared by calling and answering.
+    manager(voip, sock) {
+        if (!managers.has(sock)) {
+            const manager = voip.createCallManager(sock);
+            manager.on("error", e => console.error("[Voltage Call]", e.message));
+            managers.set(sock, manager);
+        }
+        return managers.get(sock);
+    },
+
     // Resolves to "spoken", "unanswered", "busy" or "unavailable".
     async ring(sock, jid, audio) {
         if (busy) return "busy";
@@ -21,13 +31,8 @@ const api = {
         let call = null;
         try {
             const voip = await api.load();
-            if (!managers.has(sock)) {
-                const manager = voip.createCallManager(sock);
-                manager.on("error", e => console.error("[Voltage Call]", e.message));
-                managers.set(sock, manager);
-            }
             await fs.writeFile(file, audio);
-            call = await managers.get(sock).place(jid);
+            call = await api.manager(voip, sock).place(jid);
             try {
                 await voip.entersState(call, voip.CallStatus.Active, 45000);
             } catch {
