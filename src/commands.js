@@ -44,6 +44,8 @@ const scores = require("./scores");
 const sites = require("./sites");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
+// Starts every ID Voltage sends, so a reply to him is recognised after a restart too.
+const MARK = "3EB0F01A";
 let savedPrefix = null;
 const prefix = async () =>
     savedPrefix ??= (await store.get("prefix")) || process.env.VOLTAGE_PREFIX || ".";
@@ -59,7 +61,7 @@ async function send(sock, jid, content, options, raw) {
         content = { ...content, text: `${content.text}\n\n${FOOTER}` };
     }
     // Choose the ID first, so Voltage never answers its own message.
-    const messageId = "3EB0" + crypto.randomBytes(9).toString("hex").toUpperCase();
+    const messageId = MARK + crypto.randomBytes(7).toString("hex").toUpperCase();
     sent.add(messageId);
     if (sent.size > 500) sent.delete(sent.values().next().value);
     return sock.sendMessage(jid, content, { ...options, messageId });
@@ -142,7 +144,7 @@ async function handleMessage(sock, message, baileys, forced) {
     const tagged = [...(context?.mentionedJid || []), context?.participant].some(id => id && mine.includes(bare(id)));
 
     // Replying to something Voltage sent is talking to him, no name needed.
-    const toVoltage = Boolean(context?.stanzaId && (sent.has(context.stanzaId) || textOf(unwrap(context.quotedMessage)).includes(FOOTER)));
+    const toVoltage = Boolean(context?.stanzaId && (sent.has(context.stanzaId) || context.stanzaId.startsWith(MARK) || textOf(unwrap(context.quotedMessage)).includes(FOOTER)));
     const answers = async () => toVoltage && (owner || (await getMode()) === "public");
 
     const alert = value => send(sock, bare(sock.user?.id), { text: value });
@@ -320,7 +322,8 @@ async function handleMessage(sock, message, baileys, forced) {
             limit: async () => !owner && !await premium.has(senderIds) && !await premium.freeChat(bare(sender)) ? premium.usedUp(p) : null,
             jid, text, owner, tagged, alert, isGroup, toVoltage, auto: Boolean(text) && await stranger(), quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
             speaker: owner ? null : await members.identity(senderIds, message.pushName),
-            reply: value => send(sock, jid, { text: value }, { quoted: message }),
+            // Chatting with his brother needs no signature; commands and everyone else keep it.
+            reply: value => send(sock, jid, { text: value }, { quoted: message }, owner),
             speak: audio => send(sock, jid, { audio, mimetype: "audio/ogg; codecs=opus", ptt: true }, { quoted: message }, true),
             sendSticker: webp => send(sock, jid, { sticker: webp }, { quoted: message }, true),
             run: forced || !allowed ? null : line => handleMessage(sock, message, baileys, p + line)
