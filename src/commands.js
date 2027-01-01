@@ -39,6 +39,7 @@ const smart = require("./smart");
 const music = require("./music");
 const style = require("./style");
 const files = require("./files");
+const premium = require("./premium");
 const sites = require("./sites");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
@@ -311,6 +312,7 @@ async function handleMessage(sock, message, baileys, forced) {
             return handleMessage(sock, message, baileys, `${p}look ${asked[1]}`);
         }
         await chatbot.handle({
+            limit: async () => !owner && !await premium.has(senderIds) && !await premium.freeChat(bare(sender)) ? premium.usedUp(p) : null,
             jid, text, owner, tagged, alert, isGroup, auto: Boolean(text) && await stranger(), quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
             speaker: owner ? null : await members.identity(senderIds, message.pushName),
             reply: value => send(sock, jid, { text: value }, { quoted: message }),
@@ -354,11 +356,23 @@ async function handleMessage(sock, message, baileys, forced) {
     if (!forced && !owner && limited(bare(sender))) return;
 
     try {
+        // Call features don't exist for anyone else: no reply, no hint.
+        if (!owner && menus.HIDDEN.has(name)) return;
         const refused = await control.gate(name, { owner, senderIsAdmin, isGroup });
         if (refused) return reply(refused);
+        const unlocked = owner || await premium.has(senderIds);
+        if (!unlocked && premium.LOCKED.has(name)) return reply(premium.locked(p));
+        if (premium.NAMES.includes(name)) {
+            return void await premium.run(name, {
+                p, owner, ids: senderIds, pushName: message.pushName, reply, alert,
+                arg: text.slice(p.length).trim().slice(rawName.length).trim(),
+                notify: (to, value) => send(sock, to, { text: value })
+            });
+        }
+        const who = { guest: !owner, unlocked };
 
         if (name === "help" && arg) {
-            const found = helpdesk.info(arg.split(/\s+/)[0], p);
+            const found = helpdesk.info(arg.split(/\s+/)[0], p, !owner);
             return found ? reply(found) : control.run("find", { p, arg, reply });
         }
         if (control.NAMES.includes(name)) {
@@ -424,7 +438,7 @@ async function handleMessage(sock, message, baileys, forced) {
         const footer = "Powered by Thereal_VoltageLord";
         const user = message.pushName || "friend";
         const textMenu = style => menus.render(style, {
-            p, user, owner: "Thereal_VoltageLord",
+            p, user, owner: "Thereal_VoltageLord", ...who,
             realName: process.env.VOLTAGE_REAL_NAME || "", mode: mode.toUpperCase(),
             version: process.env.VOLTAGE_VERSION || "1.0.0", status: "ONLINE"
         });
@@ -436,12 +450,12 @@ async function handleMessage(sock, message, baileys, forced) {
                 return reply(textMenu(1));
             }
         };
-        if (name === "menu" || name === "help") return sendList(menus.buttonMenu(p, user, footer));
+        if (name === "menu" || name === "help") return sendList(menus.buttonMenu(p, user, footer, 0, who));
         if (name === "cat") {
             const which = String(rest[0] || "").toLowerCase();
             const more = /^more(\d?)$/.exec(which);
-            if (more) return sendList(menus.buttonMenu(p, user, footer, Number(more[1] || 1)));
-            const list = menus.categoryMenu(p, which, footer);
+            if (more) return sendList(menus.buttonMenu(p, user, footer, Number(more[1] || 1), who));
+            const list = menus.categoryMenu(p, which, footer, who);
             return list ? sendList(list) : reply(`Type ${p}menu`);
         }
         if (menus.MENU_COMMANDS.includes(name)) return reply(textMenu(name.slice(4) || 1));
@@ -608,6 +622,7 @@ async function handleMessage(sock, message, baileys, forced) {
             case "gpt":
             case "claude": {
                 if (!arg) return reply(`Use ${p}${name} your question`);
+                if (!unlocked && !await premium.freeChat(bare(sender))) return reply(premium.usedUp(p));
                 return reply(await chat({
                     key: jid + ":" + (owner ? "owner" : bare(sender)),
                     question: arg, isOwner: owner, name: message.pushName,
@@ -617,6 +632,7 @@ async function handleMessage(sock, message, baileys, forced) {
             }
             case "web": {
                 if (!arg) return reply(`Use ${p}web example.com`);
+                if (!unlocked && !await premium.freeChat(bare(sender))) return reply(premium.usedUp(p));
                 const page = await tools.readPage(rest[0]);
                 return reply(await chat({
                     key: jid + ":web", isOwner: owner, name: message.pushName,
@@ -743,7 +759,7 @@ async function handleMessage(sock, message, baileys, forced) {
                 return reply(`You: ${moves[mine]}\nVoltage: ${moves[bot]}\n${outcome}`);
             }
             default: {
-                const close = helpdesk.suggest(name);
+                const close = helpdesk.suggest(name, !owner);
                 return close ? reply(`Did you mean *${p}${close}*?`) : undefined;
             }
         }

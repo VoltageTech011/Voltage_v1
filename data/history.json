@@ -264,7 +264,12 @@
   "play": "2026-12-29",
   "tkdl": "2026-12-29",
   "answercalls": "2027-01-01",
-  "sharehistory": "2027-01-01"
+  "sharehistory": "2027-01-01",
+  "premium": "2027-01-01",
+  "paid": "2027-01-01",
+  "grant": "2027-01-01",
+  "ungrant": "2027-01-01",
+  "premiumlist": "2027-01-01"
  },
  "changelog": [
   {
@@ -341,7 +346,7 @@
   },
   {
    "date": "2027-01-01",
-   "items": ".sharehistory on sends a group's recent messages to new members."
+   "items": ".sharehistory on sends a group's recent messages to new members.\n.premium unlocks paid commands for 30 days through OPay."
   }
  ]
 }

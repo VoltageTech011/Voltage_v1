@@ -14,7 +14,7 @@ const ALL = new Set([...menus.usage.map(u => u[0]), ...menus.MENU_COMMANDS, ...m
     "help", "afk", "back", "ask", "ai", "chat", "gpt", "rps", ...SOCIAL]);
 
 // Safe to run from a bare "voltage <word>".
-const PLAIN = new Set([...menus.MENU_COMMANDS, "help", "ping", "status", "about", "owner", "whoami", "mode",
+const PLAIN = new Set([...menus.MENU_COMMANDS, "premium", "help", "ping", "status", "about", "owner", "whoami", "mode",
     "privacy", "permissions", "afk", "trivia", "riddle", "guess", "hangman", "tictactoe", "coinflip", "dice",
     "joke", "fact", "quote", "dare", "wyr", "daily", "balance", "profile", "leaderboard", "sticker", "scan",
     "checklink", "analyze", "ocr", "summarize", "transcribe", "contacts", "streak", "vault", "capsule", "judge",

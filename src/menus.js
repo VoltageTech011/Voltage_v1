@@ -8,6 +8,9 @@ const CATEGORIES = [
     ["AI", "Intelligence", [
         ["voltage", "text", "Ask Voltage"], ["analyze", "", "Read a photo"], ["ocr", "", "Get the text"],
         ["summarize", "", "Shorten a file"], ["transcribe", "", "Voice to text"], ["claude", "text", "Second AI"], ["web", "link", "Summarise page"], ["imagine", "text", "Make a picture"]]],
+    ["PREMIUM", "Premium", [
+        ["premium", "", "Unlock extras"], ["paid", "", "I've paid"], ["grant", "code", "Unlock someone"],
+        ["ungrant", "number", "Lock again"], ["premiumlist", "", "Who has it"]]],
     ["SAFETY", "Safety", [
         ["checklink", "link", "Scam check"], ["scan", "", "Virus scan"],
         ["privacy", "", "Your data"], ["permissions", "", "Who can what"]]],
@@ -113,9 +116,19 @@ const CATEGORIES = [
         ["gift", "50", "Send coins"], ["leaderboard", "", "Top players"]]]
 ];
 
-const map = fn => CATEGORIES.map(fn);
+const premium = require("./premium");
 
-const ICONS = { MUSIC: "🎵", GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", SMART: "🧠", REACH: "📞", PROFILE: "🪪", STATUS: "📸", GROUPPLUS: "🧩", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
+// What one person sees: others never see call features, and paid commands show a lock.
+const OWNER_ROWS = new Set(["grant", "ungrant", "premiumlist", "anticall"]);
+const HIDDEN = new Set(["call", "vnto", "answercalls", "book", "anticall"]);
+function view({ guest, unlocked } = {}) {
+    if (!guest) return CATEGORIES;
+    return CATEGORIES.filter(([key]) => key !== "REACH").map(([key, title, list]) => [key, title,
+        list.filter(([c]) => !OWNER_ROWS.has(c))
+            .map(([c, a, d]) => [c, a, !unlocked && premium.LOCKED.has(c) ? "🔒 " + d : d])]);
+}
+
+const ICONS = { PREMIUM: "⭐", MUSIC: "🎵", GENERAL: "⚙️", AI: "🧠", SAFETY: "🛡️", GROUP: "👥", SMART: "🧠", REACH: "📞", PROFILE: "🪪", STATUS: "📸", GROUPPLUS: "🧩", INFO: "📋", MODERATE: "⚖️", GUARD: "🚧", PEOPLE: "🤝", WELCOME: "👋", GAMES: "🎮", FUN: "🎉", COINS: "🪙", TOOLS: "🛠️", LAB: "🧪", SEND: "📨", WATCH: "📡", HELP: "📘", CONTROL: "🎛️", WEB: "🧰", LINKS: "🔗", SECURE: "🔐", LOOKUP: "🔎", DEV: "💻", WEBTEST: "📶", ADMINBOT: "🧰", REMOTE: "🖥️", CREATOR: "🚀", EXTRAS: "✨", MEDIA: "🎞️", CREW: "👨‍👩‍👦" };
 const owner = m => m.realName ? `${m.realName} (${m.owner})` : m.owner;
 
 const STYLES = {
@@ -123,19 +136,19 @@ const STYLES = {
         "╭───〔 ⚡ *VOLTAGE* ⚡ 〕", `│ 👤 *User:* ${m.user}`, `│ 👑 *Owner:* ${owner(m)}`,
         `│ 🔑 *Prefix:* ${m.p}`, `│ 🔒 *Mode:* ${m.mode}`, `│ 🟢 *Status:* ${m.status}`, `│ 📦 *Version:* ${m.version}`,
         "╰────────────", "",
-        ...map(([title, , list]) => [`╭───〔 ${ICONS[title]} *${title}* 〕`,
+        ...view(m).map(([title, , list]) => [`╭───〔 ${ICONS[title]} *${title}* 〕`,
             ...list.map(([c, , d]) => `│ \`${m.p}${c}\` ${d}`), "╰────────────", ""].join("\n"))
     ].join("\n"),
     2: m => [
         "⚡ *VOLTAGE* ⚡", `_${m.user} · ${m.mode}_`, "",
-        ...map(([title, , list]) => [`${ICONS[title]} *${title}*`,
+        ...view(m).map(([title, , list]) => [`${ICONS[title]} *${title}*`,
             ...list.map(([c]) => `  ▫️ \`${m.p}${c}\``), ""].join("\n")),
         `_${owner(m)}_`
     ].join("\n"),
     3: m => [
         "```", "root@voltage:~$ menu", "", `user   : ${m.user}`, `owner  : ${m.owner}`,
         `mode   : ${m.mode.toLowerCase()}`, `status : ${m.status.toLowerCase()}`, `ver    : ${m.version}`, "",
-        ...map(([title, , list]) => [`[${title}]`,
+        ...view(m).map(([title, , list]) => [`[${title}]`,
             ...list.map(([c, , d]) => ` ${(m.p + c).padEnd(11)} ${d.toLowerCase()}`), ""].join("\n")),
         "root@voltage:~$ _", "```"
     ].join("\n"),
@@ -143,7 +156,7 @@ const STYLES = {
         "╔═══════════════╗", "   ⚡ *V O L T A G E* ⚡", "╚═══════════════╝", "",
         "◆ *SYSTEM PROFILE*", `  ┊ *User:* ${m.user}`, `  ┊ *Creator:* ${owner(m)}`, `  ┊ *Prefix:* ${m.p}`,
         `  ┊ *Mode:* ${m.mode}`, `  ┊ *Status:* ${m.status} 🟢`, `  ┊ *Version:* ${m.version}`, "",
-        ...map(([key, title, list], i) => [`◆ ${ICONS[key]} *${String(i + 1).padStart(2, "0")} · ${title.toUpperCase()}*`,
+        ...view(m).map(([key, title, list], i) => [`◆ ${ICONS[key]} *${String(i + 1).padStart(2, "0")} · ${title.toUpperCase()}*`,
             ...list.map(([c, a, d]) => `  ┊ \`${m.p}${c}\`${a ? " _" + a + "_" : ""}\n  ┊   ↳ ${d}`), ""].join("\n")),
         "▰▰▰▰▰▰▰▰▰▰ *READY*"
     ].join("\n")
@@ -158,8 +171,8 @@ const listMessage = (body, buttonText, title, rows, footer) => ({
     list: { title: "⚡ VOLTAGE", body, footer, buttonText, sections: [{ title, rows }] }
 });
 
-function buttonMenu(p, user, footer, more) {
-    const rows = CATEGORIES.map(([key, title, list]) => ({
+function buttonMenu(p, user, footer, more, who) {
+    const rows = view(who).map(([key, title, list]) => ({
         id: `${p}cat ${key.toLowerCase()}`,
         title: `${ICONS[key]} ${title}`,
         description: `${list.length} command(s)`
@@ -173,8 +186,8 @@ function buttonMenu(p, user, footer, more) {
     return listMessage(`Welcome, ${user}. Pick a category.`, "Open menu", "Categories", page, footer);
 }
 
-function categoryMenu(p, wanted, footer) {
-    const found = CATEGORIES.find(([key]) => key === String(wanted).toUpperCase());
+function categoryMenu(p, wanted, footer, who) {
+    const found = view(who).find(([key]) => key === String(wanted).toUpperCase());
     if (!found) return null;
     const [key, title, list] = found;
     const rows = list.map(([c, a, d]) => ({ id: p + c, title: p + c, description: a ? `${d} (${a})` : d }));
@@ -182,4 +195,4 @@ function categoryMenu(p, wanted, footer) {
     return listMessage(`${ICONS[key]} ${title}: tap a command.`, "Show commands", title, rows, footer);
 }
 
-module.exports = { CATEGORIES, render, MENU_COMMANDS, usage, buttonMenu, categoryMenu };
+module.exports = { HIDDEN, CATEGORIES, render, MENU_COMMANDS, usage, buttonMenu, categoryMenu };

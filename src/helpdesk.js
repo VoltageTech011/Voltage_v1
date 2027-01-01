@@ -15,7 +15,7 @@ const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix
     "short", "links", "page", "pages", "monitor", "form", "forms", "results",
     "setmode", "logs", "diagnostics", "sessions", "logout",
     "setpp", "setbio", "setname", "getpp", "check", "lastseen", "ppprivacy", "readreceipts", "poststatus", "statuses", "save", "channel", "anticall", "autoreact", "joingc", "linkinfo", "tourl", "learn", "learnt", "teach", "kb", "memory", "task", "call", "vnto", "book", "answercalls", "awake", "mystyle",
-    "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
+    "grant", "ungrant", "premiumlist", "render", "git", "hook", "downalert", "countdown", "wrapped", "handle", "niche", "stats", "ideas", "phonelocate", "phonelink"]);
 const ADMIN_ONLY = new Set([...moderation.ADMIN, "giveaway", "draw", "autoslow", "gcstats", "requests", "approve", "gcpp", "addmode", "hidetag"]);
 const whoCan = name => OWNER_ONLY.has(name) ? "owner" : ADMIN_ONLY.has(name) ? "admins" : "everyone";
 
@@ -47,6 +47,8 @@ const MORE = {
     answercalls: ["on", "answer pick up calls when busy away afk"],
     sharehistory: ["on", "group message history new members invite"],
     play: ["turbulence by asake", "song music audio"], tkdl: ["(tiktok link)", "tiktok video download save"],
+    premium: ["", "pay price unlock subscribe opay"], paid: ["", "payment confirm"], grant: ["VT1A2B3C", "give premium"],
+    ungrant: ["08012345678", "remove premium"], premiumlist: ["", "subscribers"],
     autoreply: ["on", "auto reply unsaved new chats"], dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],
     ocr: ["(reply to photo)", "read text image"], summarize: ["(reply to file)", "shorten document"], transcribe: ["(reply to voice note)", "voice to text"],
@@ -79,10 +81,10 @@ for (const [, category, list] of menus.CATEGORIES) {
     for (const [name, args, desc] of list) table.set(name, { name, category, args, desc });
 }
 
-function info(raw, p = ".") {
+function info(raw, p = ".", guest = false) {
     const name = canonical(String(raw).toLowerCase().replace(/^\W+/, ""));
     const entry = table.get(name);
-    if (!entry) return null;
+    if (!entry || (guest && menus.HIDDEN.has(name))) return null;
     const example = MORE[name]?.[0] ?? (entry.args || "");
     return `📘 *${p}${name}*: ${entry.desc}\n\n*Example:* \`${p}${name}${example ? " " + example : ""}\`\n*Or say:* _Voltage .${name}_\n*Who:* ${whoCan(name)}\n*Group:* ${entry.category}\n*Added:* ${history.added[name] || "recently"}`;
 }
@@ -93,14 +95,14 @@ function keywords(query) {
         .map(w => w.length > 3 ? w.replace(/(ing|s)$/, "") : w);
 }
 
-function search(query) {
+function search(query, guest = false) {
     const words = keywords(query);
     const scored = [...table.values()].map(e => {
         const text = `${e.desc} ${e.category} ${MORE[e.name]?.[1] || ""}`.toLowerCase().split(/[^a-z0-9]+/);
         const points = words.map(w => e.name === w ? 5 : e.name.includes(w) ? 3 : text.some(t => t.startsWith(w)) ? 2 : 0);
         return { ...e, score: points.reduce((a, b) => a + b, 0), hits: points.filter(Boolean).length };
     });
-    return scored.filter(e => e.score).sort((a, b) => b.score - a.score).slice(0, 6);
+    return scored.filter(e => e.score && !(guest && menus.HIDDEN.has(e.name))).sort((a, b) => b.score - a.score).slice(0, 6);
 }
 
 // True when a spoken "how do I ..." is clearly about one of the commands, not general chat.
@@ -122,13 +124,16 @@ function distance(a, b) {
     return rows[a.length][b.length];
 }
 
-function suggest(typed) {
+function suggest(typed, guest = false) {
     if (!/^[a-z]{3,20}$/.test(typed)) return null;
-    const [best] = [...table.keys()].map(name => [name, distance(typed, name)]).sort((a, b) => a[1] - b[1]);
+    const [best] = [...table.keys()].filter(n => !guest || !menus.HIDDEN.has(n)).map(name => [name, distance(typed, name)]).sort((a, b) => a[1] - b[1]);
     return best && best[1] > 0 && best[1] <= (typed.length <= 4 ? 1 : 2) ? best[0] : null;
 }
 
-const changelog = (count = 10) => history.changelog.slice(-count).reverse().map(c => `*${c.date}*\n${c.items}`).join("\n\n");
+// Guests don't hear about the call features.
+const changelog = (count = 10, guest = false) => history.changelog
+    .map(c => ({ date: c.date, items: guest ? c.items.split("\n").filter(line => !/\bcall/i.test(line)).join("\n") : c.items }))
+    .filter(c => c.items.trim()).slice(-count).reverse().map(c => `*${c.date}*\n${c.items}`).join("\n\n");
 const latest = () => history.changelog.at(-1);
 
 const tutorial = p => `👋 *VOLTAGE IN 6 STEPS*

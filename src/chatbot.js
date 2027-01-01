@@ -79,7 +79,7 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run, auto }) {
+async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run, auto, limit }) {
     if (!text) return false;
     if (owner && !isGroup) bump(jid); // he's in the chat: drop any reply still waiting
     const set = await chats();
@@ -140,6 +140,9 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
     }
     if (!called) return false;
     if (tooFast(jid)) return true;
+    // Calling Voltage in a chat his brother didn't switch on counts toward the free daily chats.
+    const over = !on && !owner && limit && await limit();
+    if (over) { await reply(over); return true; }
     if (on && !isGroup && !owner && !await lastWord(jid)) return true;
 
     try {

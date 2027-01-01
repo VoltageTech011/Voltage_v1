@@ -87,13 +87,13 @@ async function settings() {
 async function run(name, ctx) {
     const { sock, jid, p, owner, isGroup, arg, context, mine, reply, alert } = ctx;
     if (name === "tutorial") return reply(helpdesk.tutorial(p));
-    if (name === "changelog") return reply(`🗒️ *CHANGELOG*\n\n${helpdesk.changelog()}`);
-    if (name === "new") return reply(`✨ *NEWEST*\n\n${helpdesk.changelog(1)}`);
+    if (name === "changelog") return reply(`🗒️ *CHANGELOG*\n\n${helpdesk.changelog(10, !owner)}`);
+    if (name === "new") return reply(`✨ *NEWEST*\n\n${helpdesk.changelog(1, !owner)}`);
     if (name === "find") {
-        const found = helpdesk.search(arg);
+        const found = helpdesk.search(arg, !owner);
         if (!found.length) return reply(`Nothing matches "${arg.slice(0, 40)}". Try ${p}menu`);
         const others = found.slice(1).map(e => `• ${p}${e.name}: ${e.desc}`).join("\n");
-        return reply(`${helpdesk.info(found[0].name, p)}${others ? `\n\n*Also:*\n${others}` : ""}`);
+        return reply(`${helpdesk.info(found[0].name, p, !owner)}${others ? `\n\n*Also:*\n${others}` : ""}`);
     }
     if (!owner) return reply("Only the owner can use this.");
 
