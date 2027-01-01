@@ -269,7 +269,8 @@
   "paid": "2027-01-01",
   "grant": "2027-01-01",
   "ungrant": "2027-01-01",
-  "premiumlist": "2027-01-01"
+  "premiumlist": "2027-01-01",
+  "score": "2027-01-01"
  },
  "changelog": [
   {
@@ -346,7 +347,7 @@
   },
   {
    "date": "2027-01-01",
-   "items": ".sharehistory on sends a group's recent messages to new members.\n.premium unlocks paid commands for 30 days through OPay."
+   "items": ".sharehistory on sends a group's recent messages to new members.\n.premium unlocks paid commands for 30 days through OPay.\n.score shows live football scores.\nReply to any of my messages and I answer, no need to say my name."
   }
  ]
 }

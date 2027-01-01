@@ -5,7 +5,7 @@ const menus = require("./menus");
 const moderation = require("./moderation");
 
 const history = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/history.json"), "utf8"));
-const ALIASES = { image: "imagine", img: "imagine", gen: "imagine", mystatus: "poststatus", where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
+const ALIASES = { scores: "score", livescore: "score", image: "imagine", img: "imagine", gen: "imagine", mystatus: "poststatus", where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm", ask: "voltage", ai: "voltage", chat: "voltage", gpt: "voltage", menu1: "menu", menu2: "menu", menu3: "menu", menu4: "menu" };
 const canonical = name => ALIASES[name] || name;
 
 const OWNER_ONLY = new Set([...moderation.OWNER, "private", "public", "setprefix", "vault", "afk", "contacts", "forget", "usage",
@@ -49,6 +49,7 @@ const MORE = {
     play: ["turbulence by asake", "song music audio"], tkdl: ["(tiktok link)", "tiktok video download save"],
     premium: ["", "pay price unlock subscribe opay"], paid: ["", "payment confirm"], grant: ["VT1A2B3C", "give premium"],
     ungrant: ["08012345678", "remove premium"], premiumlist: ["", "subscribers"],
+    score: ["arsenal", "football live match result fixtures epl ucl"],
     autoreply: ["on", "auto reply unsaved new chats"], dmwelcome: ["on", "greet new chats strangers"], backup: ["", "save data export"], restore: ["(reply to backup)", "import data"],
     scan: ["(reply to file)", "virus malware"], checklink: ["bit.ly/x", "scam phishing safe"], analyze: ["(reply to photo)", "image picture what"],
     ocr: ["(reply to photo)", "read text image"], summarize: ["(reply to file)", "shorten document"], transcribe: ["(reply to voice note)", "voice to text"],

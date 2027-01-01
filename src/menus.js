@@ -88,7 +88,7 @@ const CATEGORIES = [
     ["CREATOR", "Creator", [
         ["handles", "", "My links"], ["handle", "app name", "Save a handle"], ["stats", "tiktok", "Analytics"], ["ideas", "topic", "Post ideas"], ["niche", "text", "What I post"], ["phonelocate", "", "Where am I"], ["phonelink", "key", "Link my phone"]]],
     ["EXTRAS", "Extras", [
-        ["q", "", "Quote sticker"], ["pick", "a, b", "Let it spin"], ["countdown", "a|date", "Days left"], ["wrapped", "", "Month recap"]]],
+        ["q", "", "Quote sticker"], ["pick", "a, b", "Let it spin"], ["countdown", "a|date", "Days left"], ["wrapped", "", "Month recap"], ["score", "team", "Football scores"]]],
     ["PROFILE", "My WhatsApp", [
         ["setpp", "", "Profile photo"], ["setbio", "text", "Change bio"], ["setname", "text", "Change name"], ["getpp", "@user", "See a photo"],
         ["check", "number", "On WhatsApp?"], ["lastseen", "nobody", "Last seen"], ["ppprivacy", "contacts", "Photo privacy"], ["readreceipts", "off", "Blue ticks"]]],

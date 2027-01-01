@@ -5,7 +5,7 @@ const webtools = require("./webtools");
 const devtools = require("./devtools");
 const studio = require("./studio");
 // Other names people expect for commands that already exist.
-const SHORTCUTS = { image: "imagine", img: "imagine", gen: "imagine", generate: "imagine", mystatus: "poststatus", where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
+const SHORTCUTS = { scores: "score", livescore: "score", image: "imagine", img: "imagine", gen: "imagine", generate: "imagine", mystatus: "poststatus", where: "phonelocate", tracker: "phonelink", shorturl: "short", currency: "fx", crypto: "fx", qrcode: "qr", npmsearch: "npm" };
 const helpdesk = require("./helpdesk");
 const chatbot = require("./chatbot");
 const media = require("./media");
@@ -40,6 +40,7 @@ const music = require("./music");
 const style = require("./style");
 const files = require("./files");
 const premium = require("./premium");
+const scores = require("./scores");
 const sites = require("./sites");
 
 const FOOTER = "> ⚡ *Powered by Thereal_VoltageLord*";
@@ -140,6 +141,10 @@ async function handleMessage(sock, message, baileys, forced) {
         content.audioMessage?.contextInfo || content.stickerMessage?.contextInfo;
     const tagged = [...(context?.mentionedJid || []), context?.participant].some(id => id && mine.includes(bare(id)));
 
+    // Replying to something Voltage sent is talking to him, no name needed.
+    const toVoltage = Boolean(context?.stanzaId && (sent.has(context.stanzaId) || textOf(unwrap(context.quotedMessage)).includes(FOOTER)));
+    const answers = async () => toVoltage && (owner || (await getMode()) === "public");
+
     const alert = value => send(sock, bare(sock.user?.id), { text: value });
 
     const talk = `${jid}|${bare(sender || jid)}`;
@@ -219,7 +224,7 @@ async function handleMessage(sock, message, baileys, forced) {
     const note = content.audioMessage;
     if (!forced && !blocked && note?.ptt && !note.viewOnce && Number(note.seconds || 0) <= 120) {
         const self = isGroup ? false : [sock.user?.id, sock.user?.lid].filter(Boolean).map(bare).includes(bare(jid));
-        const meant = self || (!message.key.fromMe && (((await chatbot.isOn(jid)) && (!isGroup || tagged)) || await stranger()));
+        const meant = self || (!message.key.fromMe && (((await chatbot.isOn(jid)) && (!isGroup || tagged)) || await stranger())) || await answers();
         if (meant && !limited("vn:" + jid)) {
             try {
                 const audio = await baileys.downloadMediaMessage({ key: message.key, message: content }, "buffer", {});
@@ -240,7 +245,7 @@ async function handleMessage(sock, message, baileys, forced) {
             if (await store.get("stickerlearn") === "on") {
                 fetchSticker().then(file => stickers.add(file, false)).catch(e => console.error("[Voltage] Sticker:", e.message));
             }
-        } else if ((((await chatbot.isOn(jid)) && (!isGroup || tagged)) || await stranger()) && !limited("st:" + jid)) {
+        } else if ((((await chatbot.isOn(jid)) && (!isGroup || tagged)) || await stranger() || await answers()) && !limited("st:" + jid)) {
             try {
                 const seen = await stickers.describe(await fetchSticker());
                 if (seen) text = `[sent a ${seen.mood} sticker: ${seen.about}]`;
@@ -313,7 +318,7 @@ async function handleMessage(sock, message, baileys, forced) {
         }
         await chatbot.handle({
             limit: async () => !owner && !await premium.has(senderIds) && !await premium.freeChat(bare(sender)) ? premium.usedUp(p) : null,
-            jid, text, owner, tagged, alert, isGroup, auto: Boolean(text) && await stranger(), quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
+            jid, text, owner, tagged, alert, isGroup, toVoltage, auto: Boolean(text) && await stranger(), quoted, senderIds, fromMe: Boolean(message.key.fromMe), mode: await getMode(),
             speaker: owner ? null : await members.identity(senderIds, message.pushName),
             reply: value => send(sock, jid, { text: value }, { quoted: message }),
             speak: audio => send(sock, jid, { audio, mimetype: "audio/ogg; codecs=opus", ptt: true }, { quoted: message }, true),
@@ -541,6 +546,7 @@ async function handleMessage(sock, message, baileys, forced) {
             }
             return;
         }
+        if (scores.NAMES.includes(name)) return void await scores.run(name, { p, reply, arg: typed() });
         if (music.NAMES.includes(name)) {
             return void await music.run(name, {
                 p, reply, arg: text.slice(p.length).trim().slice(rawName.length).trim(),

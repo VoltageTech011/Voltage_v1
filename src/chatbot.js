@@ -79,7 +79,7 @@ function tooFast(jid) {
 }
 
 // Returns true when the message was for Voltage.
-async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run, auto, limit }) {
+async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, speaker, quoted, senderIds, reply, speak, sendSticker, run, auto, limit, toVoltage }) {
     if (!text) return false;
     if (owner && !isGroup) bump(jid); // he's in the chat: drop any reply still waiting
     const set = await chats();
@@ -107,8 +107,8 @@ async function handle({ alert, jid, text, owner, mode, tagged, isGroup, fromMe, 
 
     const on = set.has(jid) || Boolean(auto);
     let called = on
-        ? WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
-        : (START.test(text) || MENTION.test(text)) && (owner || mode === "public");
+        ? toVoltage || WORD.test(text) || (!isGroup && !fromMe) || (isGroup && tagged && !owner)
+        : (toVoltage || START.test(text) || MENTION.test(text)) && (owner || mode === "public");
     await memory.restore(jid, transcripts);
     const name = owner ? "Voltage Lord" : speaker.name;
     const past = transcripts.get(jid) || [];
