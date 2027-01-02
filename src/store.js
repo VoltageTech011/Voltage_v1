@@ -126,6 +126,13 @@ async function del(key) {
     else await fs.rm(file(key), { force: true });
 }
 
+async function delPrefix(prefix) {
+    await init();
+    if (pool) return void await pool.query("DELETE FROM voltage_kv WHERE starts_with(k, $1)", [prefix]);
+    const names = (await fs.readdir(DIR)).filter(n => n.endsWith(".json") && decodeURIComponent(n).startsWith(prefix));
+    await Promise.all(names.map(n => fs.rm(path.join(DIR, n), { force: true })));
+}
+
 async function getJson(key, fallback) {
     const raw = await get(key);
     return raw === null ? fallback : JSON.parse(raw);
@@ -141,4 +148,4 @@ async function entries() {
     return Promise.all(names.map(async n => [decodeURIComponent(n.slice(0, -5)), await fs.readFile(path.join(DIR, n), "utf8")]));
 }
 
-module.exports = { get, set, del, getJson, setJson, entries, moved: () => moved };
+module.exports = { get, set, del, delPrefix, getJson, setJson, entries, moved: () => moved };

@@ -1,14 +1,26 @@
 // WhatsApp session saved through store.js, so it can survive restarts.
 const store = require("./store");
 
+// Logging out starts a new generation, so a socket that is closing can't save the old login back.
+let generation = 0;
+const writing = new Set();
+
 async function useStoreAuthState(baileys) {
+    const born = generation;
+    // Skips writes from an old session, and remembers the ones still on their way.
+    const track = work => {
+        if (born !== generation) return Promise.resolve();
+        const job = work();
+        writing.add(job);
+        return job.finally(() => writing.delete(job));
+    };
     const { initAuthCreds, BufferJSON, proto } = baileys;
     const read = async key => {
         const raw = await store.get("auth:" + key);
         return raw === null ? null : JSON.parse(raw, BufferJSON.reviver);
     };
     const write = (key, value) =>
-        store.set("auth:" + key, JSON.stringify(value, BufferJSON.replacer));
+        track(() => store.set("auth:" + key, JSON.stringify(value, BufferJSON.replacer)));
 
     const creds = (await read("creds")) || initAuthCreds();
     const used = new Set(await store.getJson("auth-index", []));
@@ -34,12 +46,12 @@ async function useStoreAuthState(baileys) {
                         await write(key, value);
                         used.add(key);
                     } else {
-                        await store.del("auth:" + key);
+                        await track(() => store.del("auth:" + key));
                         used.delete(key);
                     }
                 }
             }
-            await store.setJson("auth-index", [...used]);
+            await track(() => store.setJson("auth-index", [...used]));
         }
     };
 
@@ -57,9 +69,11 @@ async function hasSession() {
 }
 
 async function clearSession() {
-    for (const key of await store.getJson("auth-index", [])) await store.del("auth:" + key);
+    generation++;
+    await Promise.allSettled([...writing]);
+    // Everything under "auth:", including keys an earlier logout left behind.
+    await store.delPrefix("auth:");
     await store.del("auth-index");
-    await store.del("auth:creds");
 }
 
 module.exports = { useStoreAuthState, hasSession, clearSession };

@@ -53,6 +53,7 @@ class VoltageWhatsApp {
 
         this.starting = true;
         this.state = "connecting";
+        await this.clearing; // never load a login that is still being deleted
 
         try {
             this.baileys = await import("baileys");
@@ -265,7 +266,7 @@ class VoltageWhatsApp {
                     "[Voltage] WhatsApp logged out. Pair again to reconnect."
                 );
 
-                clearSession().catch(e => console.error("[Voltage] Session clear failed:", e.message));
+                this.clearing = clearSession().catch(e => console.error("[Voltage] Session clear failed:", e.message));
 
                 return;
             }
