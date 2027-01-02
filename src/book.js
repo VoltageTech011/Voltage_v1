@@ -68,6 +68,8 @@ async function search(query) {
     return (await entries()).filter(e => !wanted || e.key.includes(wanted)).sort((a, b) => a.key.localeCompare(b.key));
 }
 
+const libraryVersion = () => { try { return require("../node_modules/baileys/package.json").version; } catch { return "unknown"; } };
+
 // Asks WhatsApp to send the phone's address book again.
 async function sync(sock) {
     Object.assign(seen, { received: 0, named: 0, hidden: 0 });
@@ -76,7 +78,7 @@ async function sync(sock) {
     await new Promise(resolve => setTimeout(resolve, 3000));
     const version = (await sock.authState.keys.get?.("app-state-sync-version", ["critical_unblock_low"]))?.critical_unblock_low?.version;
     const total = (await entries()).length;
-    console.log(`[Voltage] Contact sync: version ${version || 0}, received ${seen.received}, named ${seen.named}, hidden ${seen.hidden}, saved ${total}.`);
+    console.log(`[Voltage] Contact sync (library ${libraryVersion()}): version ${version || 0}, received ${seen.received}, named ${seen.named}, hidden ${seen.hidden}, saved ${total}.`);
     return total;
 }
 
